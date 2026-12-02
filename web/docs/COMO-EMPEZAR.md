@@ -27,16 +27,18 @@ cd GeoPatitas05
    |---|---|---|
    | 1 | `api/sql/geopatitas.sql` | Crea la base `geopatitas` con sus tablas, vistas y 5 zonas de ejemplo |
    | 2 | `api/sql/002-folio-vista.sql` | Corrige el folio de la vista `v_reportes_publicos` para que no se recorte con ids de 5 dígitos o más |
+   | 3 | `api/sql/003-similitud.sql` | Agrega a los reportes `color_pelo`, `sexo` y `senas` (para buscar posibles avistamientos del mismo perrito) y `color` pasa a opcional. **Se ejecuta una sola vez** |
 
-   - **phpMyAdmin:** entra a http://localhost/phpmyadmin, abre la pestaña **Importar**, elige el archivo 1 y presiona **Importar**. Repite con el archivo 2.
+   - **phpMyAdmin:** entra a http://localhost/phpmyadmin, abre la pestaña **Importar**, elige el archivo 1 y presiona **Importar**. Repite con el archivo 2 y luego con el 3.
    - **Terminal** (desde la raíz del repositorio; si tu usuario de MySQL tiene contraseña, agrega `-p`):
      ```bash
      C:/xampp/mysql/bin/mysql.exe -u root < api/sql/geopatitas.sql
      C:/xampp/mysql/bin/mysql.exe -u root geopatitas < api/sql/002-folio-vista.sql
+     C:/xampp/mysql/bin/mysql.exe -u root geopatitas < api/sql/003-similitud.sql
      ```
-   - ¿Ya tenías la base importada de antes? Solo ejecuta el archivo 2.
+   - ¿Ya tenías la base importada de antes? Solo ejecuta los archivos que te falten, en orden. Si `003` marca `Duplicate column name 'color_pelo'`, ya lo habías ejecutado: no hace falta repetirlo.
 
-   > Si en el futuro aparece un `003-….sql`, se ejecuta después del 002, y así sucesivamente.
+   > Si en el futuro aparece un `004-….sql`, se ejecuta después del 003, y así sucesivamente.
 
 ## 2. API (`api/`)
 

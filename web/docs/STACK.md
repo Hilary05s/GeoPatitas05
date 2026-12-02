@@ -108,6 +108,7 @@ Cómo instalarla y correrla: [api/README.md](../../api/README.md). Endpoints: [A
 **Scripts** (en `api/sql/`, se ejecutan en orden):
 1. `geopatitas.sql`
 2. `002-folio-vista.sql`
+3. `003-similitud.sql` (color de pelo, sexo y señas de los reportes, para los posibles avistamientos del mismo perrito)
 
 `datos-prueba.sql` es solo para desarrollo local y **nunca** se carga en producción. Detalle en [COMO-EMPEZAR.md](COMO-EMPEZAR.md).
 
