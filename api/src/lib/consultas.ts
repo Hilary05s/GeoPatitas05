@@ -21,3 +21,15 @@ export class Filtros {
     return this.condiciones.length ? `WHERE ${this.condiciones.join(' AND ')}` : '';
   }
 }
+
+/**
+ * La columna SET `senas` llega de MySQL como texto: "collar,cojea" o "".
+ * La API siempre la devuelve como arreglo: ["collar", "cojea"] o [].
+ */
+export function senasComoLista<T extends object>(fila: T): T {
+  const { senas } = fila as { senas?: unknown };
+  if (typeof senas === 'string') {
+    return { ...fila, senas: senas === '' ? [] : senas.split(',') };
+  }
+  return fila;
+}

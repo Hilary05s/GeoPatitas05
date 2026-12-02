@@ -6,7 +6,7 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { pool } from '../lib/bd.js';
 import { borrarFoto, fotosHabilitadas, subirFoto, type FotoSubida } from '../lib/cloudinary.js';
 import { config } from '../lib/config.js';
-import { Filtros } from '../lib/consultas.js';
+import { Filtros, senasComoLista } from '../lib/consultas.js';
 import { ErrorHttp } from '../lib/errores.js';
 import { procesarFoto } from '../lib/imagenes.js';
 import { desplazamiento, idParam } from '../schemas/comunes.js';
@@ -18,8 +18,8 @@ import { crearReporte as esquemaCrearReporte, filtrosReportes } from '../schemas
  * Las coordenadas son las del CENTRO DE LA ZONA, nunca las del perrito.
  */
 const COLUMNAS_PUBLICAS = `
-  id, folio, nombre, raza_aprox, color, tamano, es_cachorro, salud, descripcion,
-  fecha_avistamiento, foto_url, estado_caso, creado_en,
+  id, folio, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud,
+  descripcion, fecha_avistamiento, foto_url, estado_caso, creado_en,
   zona_id, zona, lat_centro, lng_centro`;
 
 /**
@@ -48,7 +48,7 @@ export const listarReportes: RequestHandler = async (req, res) => {
   );
 
   res.set('X-Total-Count', String(conteo?.total ?? 0));
-  res.json(filas);
+  res.json(filas.map(senasComoLista));
 };
 
 /** Busca un reporte aprobado o lanza 404. */
@@ -59,7 +59,7 @@ async function buscarReportePublico(id: number) {
   );
   const reporte = filas[0];
   if (!reporte) throw new ErrorHttp(404, 'Reporte no encontrado');
-  return reporte;
+  return senasComoLista(reporte);
 }
 
 /** GET /api/reportes/:id — un reporte aprobado (404 si no existe o no está aprobado). */
@@ -144,16 +144,20 @@ export const crearReporte: RequestHandler = async (req, res) => {
   try {
     const [resultado] = await pool.query<ResultSetHeader>(
       `INSERT INTO reportes
-         (zona_id, nombre, raza_aprox, color, tamano, es_cachorro, salud, descripcion,
-          fecha_avistamiento, foto_url, foto_id, contacto, ip_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (zona_id, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud,
+          descripcion, fecha_avistamiento, foto_url, foto_id, contacto, ip_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         datos.zona_id,
         datos.nombre ?? null,
         datos.raza_aprox ?? null,
-        datos.color,
+        datos.color_pelo,
+        datos.color ?? null,
         datos.tamano,
         datos.es_cachorro,
+        datos.sexo,
+        // Columna SET: se guarda como "collar,cojea" ("" si no hay señas)
+        datos.senas.join(','),
         datos.salud,
         datos.descripcion ?? null,
         datos.fecha_avistamiento,
