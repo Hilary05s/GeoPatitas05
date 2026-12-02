@@ -101,7 +101,7 @@ ON DUPLICATE KEY UPDATE
 --   9010 → 5 pts, alto   (sexo + collar + misma zona + fecha)
 --   9011 → 3 pts, medio  (collar + fecha; sexo "desconocido" no suma;
 --                         Zona sur no es vecina de Zona norte)
---   9013 → 2 pts, bajo   (sexo + zona vecina [Centro]; visto hace 40 días)
+--   9013 → 2 pts, bajo   (sexo + zona vecina [Centro]; visto hace 50 días)
 --   9012 → no aparece    (solo misma zona: 1 pt, abajo del mínimo)
 --   9014 → no aparece    (tamaño distinto)
 --   9015 → no aparece    (color distinto)
@@ -135,8 +135,8 @@ VALUES
 
   (9013, 1, NULL, NULL, 'negro', NULL, 'grande', 0, 'macho', '', 'desnutrido',
    '[PRUEBA] Negro grande, flaco, sin collar.',
-   CURDATE() - INTERVAL 40 DAY, NULL, NULL, NULL, NULL,
-   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 40 DAY),
+   CURDATE() - INTERVAL 50 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 50 DAY),
 
   (9014, 2, NULL, NULL, 'negro', NULL, 'mediano', 0, 'macho', 'collar', 'sano',
    '[PRUEBA] Negro MEDIANO con collar: no debe salir como similar de 9002.',

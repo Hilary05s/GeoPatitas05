@@ -9,6 +9,12 @@ import { config } from '../lib/config.js';
 import { Filtros, senasComoLista } from '../lib/consultas.js';
 import { ErrorHttp } from '../lib/errores.js';
 import { procesarFoto } from '../lib/imagenes.js';
+import {
+  compararReportes,
+  LIMITE_SIMILARES,
+  MAX_CANDIDATOS,
+  type DatosComparables,
+} from '../lib/similitud.js';
 import { desplazamiento, idParam } from '../schemas/comunes.js';
 import { crearReporte as esquemaCrearReporte, filtrosReportes } from '../schemas/reportes.schemas.js';
 
@@ -84,6 +90,64 @@ export const listarSeguimiento: RequestHandler = async (req, res) => {
     [id],
   );
   res.json(filas);
+};
+
+/**
+ * GET /api/reportes/:id/similares — posibles avistamientos del mismo perrito.
+ *
+ * La app NO decide que son el mismo perro: solo lista reportes PÚBLICOS
+ * (aprobados) parecidos, con puntos, nivel y qué coincidió.
+ * Reglas y constantes: src/lib/similitud.ts.
+ * Las coordenadas son las del CENTRO DE LA ZONA, nunca las del perrito.
+ */
+export const listarSimilares: RequestHandler = async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const base = await buscarReportePublico(id); // 404 si no es público
+
+  // Reportes de antes de 003-similitud.sql pueden no tener color_pelo: no hay con qué comparar
+  if (!base.color_pelo) {
+    res.json([]);
+    return;
+  }
+
+  // Filtro obligatorio en SQL (usa idx_reportes_similitud): mismo color y tamaño
+  const [candidatos] = await pool.query<RowDataPacket[]>(
+    `SELECT id, folio, estado_caso, foto_url, fecha_avistamiento, sexo, senas,
+            zona_id, zona, lat_centro, lng_centro
+       FROM v_reportes_publicos
+      WHERE color_pelo = ? AND tamano = ? AND id <> ?
+      ORDER BY fecha_avistamiento DESC, id DESC
+      LIMIT ?`,
+    [base.color_pelo, base.tamano, id, MAX_CANDIDATOS],
+  );
+
+  const similares = candidatos
+    .map(senasComoLista)
+    .flatMap((otro) => {
+      const resultado = compararReportes(base as DatosComparables, otro as DatosComparables);
+      if (!resultado) return [];
+      return [
+        {
+          id: otro.id,
+          folio: otro.folio,
+          zona: { id: otro.zona_id, nombre: otro.zona, lat_centro: otro.lat_centro, lng_centro: otro.lng_centro },
+          estado_caso: otro.estado_caso,
+          foto_url: otro.foto_url,
+          fecha_avistamiento: otro.fecha_avistamiento,
+          ...resultado,
+        },
+      ];
+    })
+    // Más puntos primero; empate → visto más recientemente; luego id más nuevo
+    .sort(
+      (a, b) =>
+        b.puntos - a.puntos ||
+        String(b.fecha_avistamiento).localeCompare(String(a.fecha_avistamiento)) ||
+        Number(b.id) - Number(a.id),
+    )
+    .slice(0, LIMITE_SIMILARES);
+
+  res.json(similares);
 };
 
 /** Hash SHA-256 de la IP con sal secreta: permite limitar spam sin guardar la IP. */

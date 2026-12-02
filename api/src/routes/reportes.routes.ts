@@ -5,6 +5,7 @@ import {
   crearReporte,
   listarReportes,
   listarSeguimiento,
+  listarSimilares,
   obtenerReporte,
 } from '../controllers/reportes.controller.js';
 import { requiereModerador } from '../middlewares/auth.js';
@@ -17,6 +18,7 @@ export const reportesRouter = Router();
 reportesRouter.get('/', listarReportes);
 reportesRouter.get('/:id', obtenerReporte);
 reportesRouter.get('/:id/seguimiento', listarSeguimiento);
+reportesRouter.get('/:id/similares', listarSimilares);
 
 // Crear reporte: límite de peticiones → foto opcional (multipart) → validar y guardar
 reportesRouter.post('/', limiteReportes, subirFotoOpcional, crearReporte);
