@@ -14,6 +14,12 @@ export interface OpcionesIconoHuella {
   tamano?: number;
   /** Seleccionada: se ve 25 % más grande y con un aro del mismo color. */
   seleccionada?: boolean;
+  /**
+   * Corrimiento SOLO visual del dibujo, en píxeles [x, y]: el marcador sigue
+   * en su coordenada (el centro de la zona). Sirve para que varias huellas de
+   * la misma zona no se encimen, igual con cualquier zoom.
+   */
+  desplazamiento?: readonly [number, number];
 }
 
 /** Huella del logo (mismo trazo que src/layout/IconoHuella.tsx). */
@@ -35,8 +41,14 @@ const COLOR_SEGURO = /^[#(),.%\w\s-]+$/;
 // Los íconos se reutilizan: así react-leaflet no recrea el DOM del marcador en cada render.
 const cache = new Map<string, L.DivIcon>();
 
-export function crearIconoHuella({ color, tamano = 44, seleccionada = false }: OpcionesIconoHuella): L.DivIcon {
-  const clave = `${color}|${tamano}|${seleccionada}`;
+export function crearIconoHuella({
+  color,
+  tamano = 44,
+  seleccionada = false,
+  desplazamiento = [0, 0],
+}: OpcionesIconoHuella): L.DivIcon {
+  const [dx, dy] = desplazamiento.map(Math.round) as [number, number];
+  const clave = `${color}|${tamano}|${seleccionada}|${dx},${dy}`;
   const existente = cache.get(clave);
   if (existente) return existente;
 
@@ -60,10 +72,11 @@ export function crearIconoHuella({ color, tamano = 44, seleccionada = false }: O
     // Sin la clase por defecto "leaflet-div-icon" (que pone fondo y borde blancos)
     className: 'huella-mapa',
     iconSize: [diametro, diametro],
-    iconAnchor: [diametro / 2, diametro / 2],
+    // El ancla es el punto del ícono que cae sobre la coordenada: moverla corre el dibujo
+    iconAnchor: [diametro / 2 - dx, diametro / 2 - dy],
     // Si luego se agrega un Tooltip o Popup, sale arriba de la huella
-    tooltipAnchor: [0, -diametro / 2],
-    popupAnchor: [0, -diametro / 2],
+    tooltipAnchor: [dx, dy - diametro / 2],
+    popupAnchor: [dx, dy - diametro / 2],
   });
 
   cache.set(clave, icono);
