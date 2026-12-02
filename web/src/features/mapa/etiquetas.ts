@@ -1,4 +1,4 @@
-import type { ColorPelo, Fecha, ReportePublico, Sena, Sexo, Tamano } from '@/types';
+import type { CoincidenciaSimilitud, ColorPelo, Fecha, ReportePublico, Sena, Sexo, Tamano } from '@/types';
 
 export const ETIQUETA_COLOR_PELO: Record<ColorPelo, string> = {
   negro: 'negro',
@@ -32,6 +32,22 @@ export const ETIQUETA_SENA: Record<Sena, string> = {
   ropa: 'Ropa',
   otra: 'Otra seña',
 };
+
+/** Qué coincidió con el perrito seleccionado ("mismo sexo", "collar", "zona vecina"…). */
+export function textoCoincidencia(coincidencia: CoincidenciaSimilitud) {
+  switch (coincidencia) {
+    case 'sexo':
+      return 'mismo sexo';
+    case 'misma_zona':
+      return 'misma zona';
+    case 'zona_vecina':
+      return 'zona vecina';
+    case 'fecha_cercana':
+      return 'fechas cercanas';
+    default:
+      return ETIQUETA_SENA[coincidencia].toLowerCase();
+  }
+}
 
 /** Título corto: el nombre si lo tiene; si no, "Perrito negro grande". */
 export function tituloReporte(reporte: Pick<ReportePublico, 'nombre' | 'color_pelo' | 'tamano' | 'es_cachorro'>) {

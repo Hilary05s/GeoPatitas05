@@ -14,6 +14,8 @@ import type { Id } from '@/types';
 export function desplazamientosPorZona(
   reportes: readonly { id: Id; zona_id: Id }[],
   separacion: number,
+  /** Este id va al centro de su zona (p. ej. el perrito seleccionado). */
+  primero?: Id,
 ): Map<Id, readonly [number, number]> {
   const porZona = new Map<Id, Id[]>();
   for (const { id, zona_id } of reportes) {
@@ -24,7 +26,7 @@ export function desplazamientosPorZona(
 
   const resultado = new Map<Id, readonly [number, number]>();
   for (const ids of porZona.values()) {
-    ids.sort((a, b) => a - b);
+    ids.sort((a, b) => (a === primero ? -1 : b === primero ? 1 : a - b));
     ids.forEach((id, indice) => resultado.set(id, posicionEnAnillos(indice, separacion)));
   }
   return resultado;

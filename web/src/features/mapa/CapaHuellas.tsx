@@ -10,6 +10,7 @@ interface CapaHuellasProps {
   reportes: ReportePublico[];
   /** Corrimiento visual de cada huella (ver posiciones.ts). */
   desplazamientos: Map<Id, readonly [number, number]>;
+  onSeleccionar: (id: Id) => void;
 }
 
 /**
@@ -17,7 +18,7 @@ interface CapaHuellasProps {
  * 🔒 Todas se colocan en el CENTRO de su zona (lat_centro/lng_centro);
  * solo el dibujo se corre unos píxeles para que no se encimen.
  */
-export function CapaHuellas({ reportes, desplazamientos }: CapaHuellasProps) {
+export function CapaHuellas({ reportes, desplazamientos, onSeleccionar }: CapaHuellasProps) {
   return (
     <>
       {reportes.map((reporte) => {
@@ -32,6 +33,7 @@ export function CapaHuellas({ reportes, desplazamientos }: CapaHuellasProps) {
               desplazamiento: desplazamientos.get(reporte.id) ?? [0, 0],
             })}
             title={`${tituloReporte(reporte)} · ${estilo.etiqueta} · ${reporte.zona} (aproximada)`}
+            eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
           />
         );
       })}
