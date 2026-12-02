@@ -96,11 +96,12 @@ ON DUPLICATE KEY UPDATE
 --
 -- Esperado para el reporte base 9002 (negro, grande, macho, collar,
 -- Zona norte, visto hace 2 días) con las reglas iniciales
--- (zona vecina = centros a menos de 1.5 km):
+-- (zona vecina = centros a menos de 1.0 km; el Centro es vecino de todas,
+-- las zonas en diagonal quedan a ~1.06 km y las opuestas a ~1.5 km):
 --   9010 → 5 pts, alto   (sexo + collar + misma zona + fecha)
 --   9011 → 3 pts, medio  (collar + fecha; sexo "desconocido" no suma;
---                         Zona sur queda a ~1.56 km: no cuenta como vecina)
---   9013 → 2 pts, bajo   (sexo + zona vecina; visto hace 40 días)
+--                         Zona sur no es vecina de Zona norte)
+--   9013 → 2 pts, bajo   (sexo + zona vecina [Centro]; visto hace 40 días)
 --   9012 → no aparece    (solo misma zona: 1 pt, abajo del mínimo)
 --   9014 → no aparece    (tamaño distinto)
 --   9015 → no aparece    (color distinto)
@@ -109,7 +110,8 @@ ON DUPLICATE KEY UPDATE
 --
 -- Esperado para el reporte base 9006 (gris, grande, macho, collar + cojea,
 -- Zona sur):
---   9017 → 4 pts, medio  (cojea + zona vecina + fecha)
+--   9017 → 3 pts, medio  (cojea + fecha; Zona oriente está en diagonal:
+--                         no es vecina de Zona sur)
 -- ---------------------------------------------------------------------
 INSERT IGNORE INTO reportes
   (id, zona_id, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud, descripcion,
@@ -131,7 +133,7 @@ VALUES
    CURDATE() - INTERVAL 60 DAY, NULL, NULL, NULL, NULL,
    'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 60 DAY),
 
-  (9013, 4, NULL, NULL, 'negro', NULL, 'grande', 0, 'macho', '', 'desnutrido',
+  (9013, 1, NULL, NULL, 'negro', NULL, 'grande', 0, 'macho', '', 'desnutrido',
    '[PRUEBA] Negro grande, flaco, sin collar.',
    CURDATE() - INTERVAL 40 DAY, NULL, NULL, NULL, NULL,
    'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 40 DAY),
