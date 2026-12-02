@@ -12,7 +12,7 @@
 | Estilos | Tailwind CSS 4 (tokens del diseño en `src/index.css`) | ✅ configurado |
 | Navegación | React Router 8 | ✅ configurado |
 | App instalable / sin conexión | vite-plugin-pwa (Workbox) | ✅ configurado |
-| Mapa | Leaflet + react-leaflet + OpenStreetMap | ✅ instalado (sin componentes todavía; ver [MAPA.md](MAPA.md)) |
+| Mapa | Leaflet + react-leaflet + OpenStreetMap | ✅ sección `/mapa` y selector de zona de `/reportar` terminados, con un mapa base compartido en `src/components/mapa/` (ver [MAPA.md](MAPA.md)) |
 | API | Node.js + Express 5 + TypeScript | ✅ terminada en `api/`: lecturas públicas, crear reportes con foto, login y moderación |
 | Validación | zod | ✅ en todo lo que entra a la API y en el `.env` |
 | Seguridad de la API | helmet, express-rate-limit, CORS | ✅ configurado |
@@ -62,7 +62,9 @@
 - OpenStreetMap tiene buen detalle de Santiago Ixcuintla, y cualquiera puede mejorarlo.
 - `react-leaflet` permite escribir el mapa como componentes de React (`<MapContainer>`, `<Circle>`, `<Marker>`).
 
-Ya están instalados y su CSS se importa en `src/main.tsx`. La propuesta de uso, para discutir con el equipo, está en [MAPA.md](MAPA.md).
+**Cómo se usa:** su CSS se importa en `src/main.tsx`. Las dos pantallas con mapa (`/mapa` y el selector de zona de `/reportar`) parten del mapa base compartido de `src/components/mapa/`: `MapaBase` (ciudad, límites, zoom de 13 a 16, mosaicos y atribución de OSM), el ícono de huella (`L.divIcon` con SVG, sin las imágenes por defecto de Leaflet) y un marcador de huella que se puede usar con teclado. Todo se dibuja en el centro de la zona, nunca en un punto exacto. Detalle y reglas en [MAPA.md](MAPA.md).
+
+**Pendiente:** cargar `/mapa` con `React.lazy` en `src/router.tsx` para no descargar Leaflet en la portada.
 
 ---
 

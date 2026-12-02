@@ -6,7 +6,7 @@ Estas reglas **no se negocian por sección**. Si algo no encaja, se discute con 
 
 GeoPatitas habla de perritos, pero las fotos y las ubicaciones también revelan dónde vive la gente.
 
-- **Nunca coordenadas exactas.** Un reporte solo guarda `zona_id`. En el mapa se muestra el **centro de la zona** con un círculo punteado, nunca un punto exacto (ver [MAPA.md](MAPA.md)).
+- **Nunca coordenadas exactas.** Un reporte solo guarda `zona_id`. En el mapa todo se dibuja en el **centro de la zona**, nunca en un punto exacto: las huellas de una misma zona solo se separan unos píxeles para que se vean (no se inventan coordenadas), y los círculos punteados de zona salen en `/reportar` y al seleccionar un perrito en `/mapa`. El zoom máximo es 16 (ver [MAPA.md](MAPA.md)).
 - **Nunca pedir domicilios.** Ni en el formulario ni en la descripción. El texto de ayuda lo dice: "Nunca pidas ni compartas domicilios exactos".
 - **Quitar los datos GPS/EXIF de las fotos.** Las fotos del celular guardan la ubicación donde se tomaron. Antes de guardarlas:
   - **En el frontend:** volver a dibujar la imagen en un `<canvas>` y exportarla (`canvas.toBlob`). Eso elimina el EXIF y además reduce el tamaño (propuesta: máximo 1600 px y JPEG al 80 %).
