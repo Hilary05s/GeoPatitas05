@@ -1,13 +1,8 @@
-import { Circle, MapContainer, TileLayer, Tooltip } from 'react-leaflet';
+import { Circle, Tooltip } from 'react-leaflet';
 
+import { RADIO_ZONA_M } from '@/components/mapa/constantes-mapa';
+import { MapaBase } from '@/components/mapa/MapaBase';
 import type { Id, Zona } from '@/types';
-
-const CENTRO_SANTIAGO: [number, number] = [21.811, -105.209];
-const LIMITES_CIUDAD: [[number, number], [number, number]] = [
-  [21.74, -105.29],
-  [21.88, -105.13],
-];
-const RADIO_ZONA_METROS = 320;
 
 interface MapaSelectorZonaProps {
   zonas: Zona[];
@@ -61,26 +56,14 @@ export function MapaSelectorZona({
         </div>
       ) : (
         <div className="relative z-0 h-[440px] w-full overflow-hidden rounded-[16px] border border-linea bg-crema max-sm:h-[320px]">
-          <MapContainer
-            center={CENTRO_SANTIAGO}
-            zoom={14}
-            minZoom={13}
-            maxZoom={16}
-            maxBounds={LIMITES_CIUDAD}
-            className="size-full"
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-
+          <MapaBase className="size-full">
             {zonas.map((zona) => {
               const activa = zona.id === zonaId;
               return (
                 <Circle
                   key={zona.id}
                   center={[zona.lat_centro, zona.lng_centro]}
-                  radius={RADIO_ZONA_METROS}
+                  radius={RADIO_ZONA_M}
                   pathOptions={{
                     color: 'var(--color-marca)',
                     weight: activa ? 3 : 2,
@@ -98,7 +81,7 @@ export function MapaSelectorZona({
                 </Circle>
               );
             })}
-          </MapContainer>
+          </MapaBase>
         </div>
       )}
 
