@@ -8,6 +8,7 @@
 import type {
   AccionModeracion,
   BoolBD,
+  ColorPelo,
   Edad,
   EstadoAdopcion,
   EstadoCaso,
@@ -18,6 +19,7 @@ import type {
   MotivoModeracion,
   RolModerador,
   Salud,
+  Sena,
   Sexo,
   Tamano,
   TipoAliado,
@@ -41,9 +43,15 @@ export interface Reporte {
   zona_id: Id;
   nombre: string | null;
   raza_aprox: string | null;
-  color: string;
+  /** Color principal (de una lista). null solo en reportes creados antes de 003-similitud.sql. */
+  color_pelo: ColorPelo | null;
+  /** Detalle libre del color ("café con patas blancas"). Opcional. */
+  color: string | null;
   tamano: Tamano;
   es_cachorro: BoolBD;
+  sexo: Sexo;
+  /** Señas particulares. En la base es un SET ("collar,cojea"); la API siempre lo envía como arreglo. */
+  senas: Sena[];
   salud: Salud;
   descripcion: string | null;
   fecha_avistamiento: Fecha;

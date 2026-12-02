@@ -3,7 +3,20 @@
  * Son las que deben usar las páginas públicas: solo traen datos aprobados
  * y sin información privada.
  */
-import type { BoolBD, Edad, EstadoAdopcion, EstadoCaso, Fecha, FechaHora, Id, Salud, Sexo, Tamano } from './comunes';
+import type {
+  BoolBD,
+  ColorPelo,
+  Edad,
+  EstadoAdopcion,
+  EstadoCaso,
+  Fecha,
+  FechaHora,
+  Id,
+  Salud,
+  Sena,
+  Sexo,
+  Tamano,
+} from './comunes';
 
 /**
  * Vista `v_reportes_publicos`: reportes APROBADOS con su zona.
@@ -16,9 +29,15 @@ export interface ReportePublico {
   folio: string;
   nombre: string | null;
   raza_aprox: string | null;
-  color: string;
+  /** Color principal (de una lista). null solo en reportes creados antes de 003-similitud.sql. */
+  color_pelo: ColorPelo | null;
+  /** Detalle libre del color. Opcional. */
+  color: string | null;
   tamano: Tamano;
   es_cachorro: BoolBD;
+  sexo: Sexo;
+  /** Señas particulares; siempre un arreglo ([] si no tiene). */
+  senas: Sena[];
   salud: Salud;
   descripcion: string | null;
   fecha_avistamiento: Fecha;
