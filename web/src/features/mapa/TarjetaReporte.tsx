@@ -61,7 +61,7 @@ export function TarjetaReporte({
       aria-label={`Detalle: ${titulo}`}
       className={
         variante === 'flotante'
-          ? 'absolute top-4 right-4 z-[1000] flex max-h-[calc(100%-2rem)] w-[320px] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.16)] outline-none'
+          ? 'absolute top-4 right-4 z-[1000] flex max-h-[calc(100%-3rem)] w-[320px] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.16)] outline-none'
           : 'relative flex flex-col overflow-hidden rounded-[18px] bg-white outline-none'
       }
     >

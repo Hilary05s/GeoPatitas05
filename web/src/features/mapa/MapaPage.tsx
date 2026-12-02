@@ -2,7 +2,7 @@ import L from 'leaflet';
 import type { Map as MapaLeaflet } from 'leaflet';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { ZoomControl } from 'react-leaflet';
+import { AttributionControl, ZoomControl } from 'react-leaflet';
 
 import { RADIO_ZONA_M } from '@/components/mapa/constantes-mapa';
 import { MapaBase } from '@/components/mapa/MapaBase';
@@ -189,7 +189,9 @@ export function MapaPage() {
     );
 
   const mapaConCapas = (
-    <MapaBase className="size-full" zoom={ZOOM_VISTA_GENERAL} zoomControl={false}>
+    // En el celular la hoja inferior taparía la atribución de OpenStreetMap (obligatoria): va arriba
+    <MapaBase className="size-full" zoom={ZOOM_VISTA_GENERAL} zoomControl={false} attributionControl={!esMovil}>
+      {esMovil && <AttributionControl position="topright" />}
       <ZoomControl position="topleft" zoomInTitle="Acercar" zoomOutTitle="Alejar" />
       <ControlMapa onMapa={setMapa} onClicVacio={cerrarSinFoco} />
       {seleccionadoId === null ? (
@@ -203,7 +205,7 @@ export function MapaPage() {
   const avisoCarga = cargando && (
     <p
       role="status"
-      className="absolute top-4 left-1/2 z-[1000] m-0 -translate-x-1/2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-tinta shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
+      className="absolute top-4 left-1/2 z-[1000] m-0 -translate-x-1/2 rounded-full whitespace-nowrap max-sm:top-9 bg-white px-4 py-2 text-sm font-semibold text-tinta shadow-[0_2px_8px_rgba(0,0,0,0.15)]"
     >
       Cargando reportes…
     </p>

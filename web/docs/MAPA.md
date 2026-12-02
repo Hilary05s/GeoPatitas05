@@ -1,77 +1,93 @@
-# Propuesta: cómo usar el mapa (Leaflet)
+# El mapa (Leaflet + OpenStreetMap)
 
-> **Propuesta para discutir.** Todavía no hay código del mapa. Ya están instalados `leaflet`, `react-leaflet` y `@types/leaflet`, y el CSS de Leaflet se importa en `src/main.tsx`.
+> Cómo está hecho el mapa y qué reglas sigue. Detalle de cada archivo en [src/features/mapa/README.md](../src/features/mapa/README.md).
 
 ## Dónde se usa
 
-| Lugar | Para qué |
+| Lugar | Para qué | Código |
+|---|---|---|
+| `/mapa` | Ver los reportes aprobados por zona, filtrar y ver posibles avistamientos del mismo perrito | `src/features/mapa/` ✅ |
+| `/reportar` | Mini mapa para **elegir una zona** (no un punto) | `src/features/reportes/MapaSelectorZona.tsx` ✅ |
+
+Los dos usan el **mapa base compartido** de `src/components/mapa/`:
+
+| Archivo | Qué tiene |
 |---|---|
-| `/mapa` (`src/features/mapa/`) | Ver los reportes aprobados por zona, filtrar y abrir la ficha |
-| `/reportar` (`src/features/reportes/`) | Mini mapa para **elegir una zona** (no un punto) |
+| `constantes-mapa.ts` | Ciudad (centro, límites, zoom), mosaicos y atribución de OSM, radio de zona |
+| `MapaBase.tsx` | `MapContainer` de react-leaflet ya configurado; recibe `children` |
+| `iconoHuella.ts` | Ícono de huella (`L.divIcon`) |
+| `MarcadorHuella.tsx` | Marcador con huella usable con teclado |
 
 ## 🔒 Regla principal: nunca la ubicación exacta
 
-- La base **no guarda coordenadas de los reportes**: solo `zona_id`. Las únicas coordenadas son las del **centro de cada zona** (`zonas.lat_centro` y `zonas.lng_centro`).
-- Todo se dibuja en el centro de la zona y con un **círculo** que deja claro que la ubicación es aproximada.
-- No usar `navigator.geolocation` para guardar dónde está el perrito. Si algún día se usa para sugerir la zona más cercana, la coordenada **no se envía ni se guarda**.
-- No permitir un zoom que dé a entender una casa concreta. Propuesta: `maxZoom` de 16.
+- La base **no guarda coordenadas de los reportes**: solo `zona_id`. Las únicas coordenadas son las del **centro de cada zona** (`zonas.lat_centro` y `zonas.lng_centro`). La API **rechaza** `lat`/`lng` al crear un reporte.
+- Todo se dibuja en el **centro de la zona**. Los círculos dejan claro que la ubicación es aproximada.
+- No se usa `navigator.geolocation`. Si algún día se usa para sugerir la zona más cercana, la coordenada **no se envía ni se guarda**.
+- **Zoom máximo 16**, para no dar a entender una casa concreta.
 
 ## Mapa base
 
-- **Teselas:** OpenStreetMap, `https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
-- **Atribución obligatoria:** `© OpenStreetMap` con enlace a `https://www.openstreetmap.org/copyright`. Es parte de la licencia y **no se puede quitar ni tapar** (cuidado con la leyenda y las tarjetas flotantes).
-- **Centro inicial:** Santiago Ixcuintla, aproximadamente `21.811, -105.209`, el centro de la zona "Centro" en la base. Zoom inicial de 14 a 15.
-- **Límites:** `maxBounds` alrededor de la ciudad para que nadie se pierda en el mapa.
-- **Uso justo de OSM:** las teselas públicas de OpenStreetMap son para uso moderado. **No** se precargan ni se guardan en el service worker para uso sin conexión. Si el tráfico crece, se cambia a otro proveedor de teselas (MapTiler, Stadia, etc.).
+- **Mosaicos:** OpenStreetMap, `https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
+- **Atribución obligatoria:** `© OpenStreetMap` con enlace a `https://www.openstreetmap.org/copyright`. Es parte de la licencia y **no se puede quitar ni tapar**. En `/mapa`, en el celular, va arriba a la derecha porque la hoja inferior la taparía.
+- **Ciudad:** por ahora solo Santiago Ixcuintla: centro `21.811, -105.209`, `maxBounds` alrededor de la ciudad, zoom de 13 a 16. Para agregar otra ciudad, se crea otro objeto `Ciudad` en `constantes-mapa.ts`.
+- **Zoom inicial:** 14 en `/reportar` y 15 en `/mapa` (con 14 las huellas de zonas vecinas se enciman).
+- **Uso justo de OSM:** los mosaicos públicos son para uso moderado. **No** se guardan en el service worker. Si el tráfico crece, se cambia de proveedor (MapTiler, Stadia, etc.) en `URL_MOSAICOS`.
 
-## Zonas aproximadas: `<Circle>` punteado
+## Zonas: círculos punteados
 
-Cada zona es un `<Circle>` de react-leaflet en `lat_centro` / `lng_centro`, con estos estilos:
+Cada zona es un `<Circle>` de **320 m** de radio (`RADIO_ZONA_M`) en su centro, con borde punteado. Los centros están a unos 700 m entre sí, así que no se enciman.
 
-| Propiedad | Propuesta | Por qué |
-|---|---|---|
-| Borde | punteado (`dashArray`), 2 px, verde marca `#2E7D5B` | Igual que `.pin-area` del diseño |
-| Relleno | verde marca al 8 % | Igual que `rgba(46,125,91,0.08)` |
-| Radio | unos 300-350 m | Los centros de zona están a unos 700 m entre sí; un radio mayor haría que los círculos se encimen |
+| Dónde | Cuándo se dibujan |
+|---|---|
+| `/reportar` | Siempre, las 5 zonas, en verde marca; tocar una la selecciona |
+| `/mapa`, vista general | **Nunca**: el mapa se ve limpio, solo huellas |
+| `/mapa`, perrito seleccionado | La zona del perrito (color de su estado) y la de cada posible avistamiento (morado de su nivel) |
 
-**Por decidir:** ¿las zonas deberían ser polígonos reales de colonias en lugar de círculos? Sería más preciso, pero hay que dibujarlos y guardarlos.
+**Por decidir:** ¿las zonas deberían ser polígonos reales de colonias? Sería más preciso, pero hay que dibujarlos y guardarlos.
 
-## Marcadores con ícono de huella
+## Huellas
 
-- Ícono con `L.divIcon` usando el **SVG de la huella** (el mismo de `src/layout/IconoHuella.tsx`): un círculo de 44 px, borde blanco de 3 px y sombra, como `.pin` en `css/styles.css` (224-322).
-- `divIcon` también evita el problema conocido de las imágenes del marcador por defecto de Leaflet con Vite.
-- **Tamaño táctil:** mínimo 44 × 44 px.
+- `L.divIcon` con el **SVG de la huella** del logo: círculo con borde blanco de 3 px y sombra, como `.pin` en `css/styles.css`. Evita además el problema de las imágenes del marcador por defecto de Leaflet con Vite.
+- **Tamaño:** 40 px en `/mapa` (la seleccionada, 25 % más grande y con aro). Está por encima del mínimo de 24 px de WCAG 2.2, aunque abajo de los 44 px recomendados: es el compromiso para que quepan varias por zona.
 
-### Colores por estado (`estado_caso`)
+### Colores
 
-| Estado | Marcador (`-pin`) | Chip e insignia (`-fondo` / `-texto`) |
-|---|---|---|
-| `necesita_ayuda` · Necesita ayuda | `ayuda-pin` `#E8863A` | `#FDE3CC` / `#8A3A0C` |
-| `en_seguimiento` · En seguimiento | `seguimiento-pin` `#2F6B95` | `#DCEAF5` / `#1F4F7A` |
-| `atendido` · Atendido | `atendido-pin` `#3E8E63` | `#DDEFE3` / `#1F5A3A` |
+| Qué | Color |
+|---|---|
+| `necesita_ayuda` · Necesita ayuda | `ayuda-pin` `#E8863A` |
+| `en_seguimiento` · En seguimiento | `seguimiento-pin` `#2F6B95` |
+| `atendido` · Atendido | `atendido-pin` `#3E8E63` |
+| Posible avistamiento, nivel **bajo** | `#A78BFA` |
+| Posible avistamiento, nivel **medio** | `#7C3AED` |
+| Posible avistamiento, nivel **alto** | `#4C1D95` |
 
-Todos ya existen como tokens de Tailwind en `src/index.css`. Como `divIcon` recibe HTML, se pueden usar las clases (`bg-ayuda-pin`) o `var(--color-ayuda-pin)`.
+Los de estado son tokens de `src/index.css`; los morados están en `COLOR_SIMILITUD` (`src/features/mapa/constantes.ts`).
 
-### Varios reportes en la misma zona: por decidir
+### Varios reportes en la misma zona ✅ decidido
 
-Como todos los reportes de una zona comparten coordenadas, sus marcadores quedarían encimados. Hay dos opciones:
+Todos los reportes de una zona comparten coordenadas. Se eligió **mostrar una huella por reporte acomodadas en anillos alrededor del centro** (1 al centro, 6 en el primer anillo, 12 en el segundo…), en el orden de sus ids.
 
-1. **Un marcador por zona con un número** (por ejemplo, "3"). Al tocarlo, se filtra la lista de la izquierda. Es el más honesto con la privacidad y el más sencillo.
-2. **Repartirlos dentro del círculo** con una posición calculada **solo a partir del id del reporte**, siempre la misma para cada id y sin ningún dato real de ubicación. Se parece más al diseño actual, pero da una falsa sensación de precisión.
+- El **marcador** sigue exactamente en el centro de la zona; solo el **dibujo** se corre unos píxeles (`desplazamiento` en `iconoHuella.ts`). No se inventa ninguna coordenada.
+- Como el corrimiento es en píxeles, se ve igual con cualquier zoom y nunca sugiere una calle.
 
-Recomendación: **opción 1**. Hay que validarlo con quien diseña.
+## Posibles avistamientos del mismo perrito
 
-## Interacción (según el diseño)
+Un perro de la calle se mueve: varios reportes pueden ser del mismo perro, pero no siempre se sabe. **La app no decide que son el mismo**: al seleccionar un perrito pide `GET /api/reportes/:id/similares` y muestra solo los reportes parecidos, en morado según su nivel (bajo, medio, alto), con qué coincidió cada uno. Las reglas de puntaje están en la API (`api/src/lib/similitud.ts`) y en [API.md](API.md).
 
-- **Lista lateral y mapa sincronizados:** al tocar un reporte en la lista se resalta en el mapa, y al tocarlo en el mapa se resalta en la lista.
-- **Tarjeta del reporte:** usar la tarjeta propia del diseño (`.map-popup`) en lugar del `<Popup>` de Leaflet, para respetar el estilo. Va arriba a la derecha y abajo en el celular.
-- **Leyenda de colores** abajo a la derecha. En el celular se oculta.
-- **Chips de filtro por estado y buscador por zona:** filtran los marcadores y la lista al mismo tiempo.
-- **Selector de zona en `/reportar`:** tocar un círculo selecciona la zona y se guarda solo su `zona_id`. Para accesibilidad, ofrecer también una lista o `<select>` de zonas.
+## Interacción
+
+- **Lista y mapa sincronizados:** tocar un reporte en la lista o su huella lo selecciona; el reporte seleccionado se marca en la lista.
+- **Tarjeta propia** (no el `<Popup>` de Leaflet): arriba a la derecha en escritorio; en el celular, dentro de una **hoja inferior deslizable**.
+- **Cerrar:** X, Esc o tocar el mapa vacío.
+- **Chips de estado** (filtran en la API) y **buscador por zona** (filtra en el navegador).
+- **Leyenda** de estados abajo a la derecha (oculta en el celular).
+- **Teclado:** Tab llega a cada huella; Enter o Espacio la selecciona.
+- **`/reportar`:** tocar un círculo o uno de los botones de zona guarda solo el `zona_id`.
 
 ## Otros detalles técnicos
 
-- **Capas:** los controles de Leaflet usan `z-index: 1000`. El encabezado del sitio tiene `z-[1100]` para quedar encima al hacer scroll. No subir el z-index del mapa.
-- **Carga diferida:** conviene cargar la página del mapa con `React.lazy`, para que Leaflet no se descargue en la portada.
-- **Altura:** el contenedor necesita una altura definida. En el diseño son 680 px en escritorio y 520 px en el celular.
-- **Datos:** `GET /api/zonas` ✅ y `GET /api/reportes` ✅ (filtros `?estado=&zona=`, paginado con `X-Total-Count`; ver [API.md](API.md)). Cada reporte trae `lat_centro` y `lng_centro`, que son el centro de su zona, nunca la ubicación del perrito.
+- **Capas:** los controles de Leaflet usan `z-index: 1000`. El contenedor del mapa tiene `z-0` (contexto propio), así que todo lo de adentro (controles, tarjeta, hoja, leyenda) queda bajo el encabezado (`z-[1100]`) y el modal de adopciones (`z-[1200]`).
+- **Altura:** escritorio 680 px; celular, el alto de la pantalla menos el encabezado (mínimo 420 px).
+- **Tamaño del contenedor:** Leaflet no detecta solo cuando cambia; la página llama a `invalidateSize()`.
+- **Carga diferida (pendiente):** cargar `/mapa` con `React.lazy` en `src/router.tsx` evitaría descargar Leaflet en la portada.
+- **Datos:** `GET /api/zonas`, `GET /api/reportes`, `GET /api/reportes/:id` y `GET /api/reportes/:id/similares` (ver [API.md](API.md)). Las coordenadas que trae cada reporte son las del centro de su zona, nunca las del perrito.
