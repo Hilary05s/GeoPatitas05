@@ -95,14 +95,16 @@ ON DUPLICATE KEY UPDATE
 -- Reportes parecidos, para probar GET /api/reportes/:id/similares
 --
 -- Esperado para el reporte base 9002 (negro, grande, macho, collar,
--- Zona norte, visto hace 2 días) con las reglas iniciales
+-- Zona norte, visto hace 2 días) con las reglas de src/lib/similitud.ts
 -- (zona vecina = centros a menos de 1.0 km; el Centro es vecino de todas,
 -- las zonas en diagonal quedan a ~1.06 km y las opuestas a ~1.5 km):
 --   9010 → 5 pts, alto   (sexo + collar + misma zona + fecha)
 --   9011 → 3 pts, medio  (collar + fecha; sexo "desconocido" no suma;
 --                         Zona sur no es vecina de Zona norte)
 --   9013 → 2 pts, bajo   (sexo + zona vecina [Centro]; visto hace 50 días)
---   9012 → no aparece    (solo misma zona: 1 pt, abajo del mínimo)
+--   9012 → no aparece    (hembra: sexo distinto, se descarta)
+--   9018 → no aparece    (hembra: sexo distinto, se descarta; sin esa regla
+--                         sumaría 4 pts por collar + misma zona + fecha)
 --   9014 → no aparece    (tamaño distinto)
 --   9015 → no aparece    (color distinto)
 --   9016 → no aparece    (pendiente: no es público)
@@ -156,7 +158,12 @@ VALUES
   (9017, 5, NULL, NULL, 'gris', 'Gris, pelo largo', 'grande', 0, 'desconocido', 'cojea', 'enfermo',
    '[PRUEBA] Gris grande que cojea, sin collar visible.',
    CURDATE() - INTERVAL 1 DAY, NULL, NULL, NULL, NULL,
-   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 DAY);
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 DAY),
+
+  (9018, 2, NULL, NULL, 'negro', NULL, 'grande', 0, 'hembra', 'collar', 'sano',
+   '[PRUEBA] Perra negra grande con collar: hembra, no debe salir como similar de 9002 (macho).',
+   CURDATE() - INTERVAL 3 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 3 DAY);
 
 -- ---------------------------------------------------------------------
 -- Bitácora de moderación

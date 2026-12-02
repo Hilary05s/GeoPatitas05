@@ -16,8 +16,9 @@ import type { Sena } from '../schemas/comunes.js';
 // Filtro obligatorio (si no se cumple, el reporte se descarta):
 //   - mismo color_pelo
 //   - mismo tamano
+//   - sexo no contradictorio (macho ≠ hembra), si DESCARTAR_SEXO_DISTINTO = true
 
-/** Mismo sexo. Si alguno es "desconocido", no suma (ni descarta). */
+/** Mismo sexo. Si alguno es "desconocido", no suma (ni descarta). Ver DESCARTAR_SEXO_DISTINTO. */
 export const PUNTOS_SEXO = 1;
 
 /** Por CADA seña particular en común (collar, cojea…). */
@@ -38,11 +39,11 @@ export const PUNTOS_FECHA = 1;
 export const DIAS_FECHA_CERCANA = 30;
 
 /**
- * Si es true, un macho y una hembra se descartan (no pueden ser el mismo perro).
- * Por ahora es false: el sexo distinto solo no suma, porque quien reporta
- * puede equivocarse al verlo de lejos.
+ * true: un macho y una hembra se descartan (no pueden ser el mismo perro).
+ * Si alguno es "desconocido", no aplica: ni suma ni descarta.
+ * false: el sexo distinto solo no sumaría.
  */
-export const DESCARTAR_SEXO_DISTINTO = false;
+export const DESCARTAR_SEXO_DISTINTO = true;
 
 /** Puntos mínimos para que un reporte aparezca como posible avistamiento. */
 export const UMBRAL_MINIMO = 2;
