@@ -69,8 +69,10 @@ export function crearIconoHuella({
 
   const icono = L.divIcon({
     html,
-    // Sin la clase por defecto "leaflet-div-icon" (que pone fondo y borde blancos)
-    className: 'huella-mapa',
+    // Sin la clase por defecto "leaflet-div-icon" (que pone fondo y borde blancos).
+    // Leaflet hace el ícono enfocable (tabindex=0, role=button): contorno visible al usar teclado.
+    className:
+      'huella-mapa rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta',
     iconSize: [diametro, diametro],
     // El ancla es el punto del ícono que cae sobre la coordenada: moverla corre el dibujo
     iconAnchor: [diametro / 2 - dx, diametro / 2 - dy],

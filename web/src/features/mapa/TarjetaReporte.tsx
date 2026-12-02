@@ -16,6 +16,8 @@ import {
 } from './etiquetas';
 
 interface TarjetaReporteProps {
+  /** "flotante": arriba a la derecha del mapa (escritorio). "hoja": dentro de la hoja inferior (celular). */
+  variante: 'flotante' | 'hoja';
   /** null mientras carga (si no estaba en la lista). */
   reporte: ReportePublico | null;
   errorReporte: string | null;
@@ -33,6 +35,7 @@ interface TarjetaReporteProps {
  * y del modal de adopciones (z-1200).
  */
 export function TarjetaReporte({
+  variante,
   reporte,
   errorReporte,
   similares,
@@ -56,7 +59,11 @@ export function TarjetaReporte({
       ref={tarjetaRef}
       tabIndex={-1}
       aria-label={`Detalle: ${titulo}`}
-      className="absolute top-4 right-4 z-[1000] flex max-h-[calc(100%-2rem)] w-[320px] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.16)] outline-none max-sm:top-auto max-sm:bottom-4 max-sm:left-4 max-sm:max-h-[65%] max-sm:w-auto"
+      className={
+        variante === 'flotante'
+          ? 'absolute top-4 right-4 z-[1000] flex max-h-[calc(100%-2rem)] w-[320px] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.16)] outline-none'
+          : 'relative flex flex-col overflow-hidden rounded-[18px] bg-white outline-none'
+      }
     >
       <button
         type="button"
@@ -67,8 +74,10 @@ export function TarjetaReporte({
         <span aria-hidden="true">×</span>
       </button>
 
-      <div className="overflow-y-auto">
-        <div className="flex h-[130px] items-center justify-center bg-menta text-marca">
+      <div className={variante === 'flotante' ? 'overflow-y-auto' : ''}>
+        <div
+          className={`flex items-center justify-center bg-menta text-marca ${variante === 'flotante' ? 'h-[130px]' : 'h-[110px]'}`}
+        >
           {reporte?.foto_url ? (
             <img src={reporte.foto_url} alt={`Foto de ${titulo}`} className="size-full object-cover" />
           ) : (

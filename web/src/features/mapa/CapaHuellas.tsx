@@ -1,6 +1,4 @@
-import { Marker } from 'react-leaflet';
-
-import { crearIconoHuella } from '@/components/mapa/iconoHuella';
+import { MarcadorHuella } from '@/components/mapa/MarcadorHuella';
 import type { Id, ReportePublico } from '@/types';
 
 import { ESTILO_ESTADO, TAMANO_HUELLA } from './constantes';
@@ -13,8 +11,11 @@ interface CapaHuellasProps {
   onSeleccionar: (id: Id) => void;
 }
 
+const SIN_DESPLAZAMIENTO = [0, 0] as const;
+
 /**
- * Una huella por reporte, de color según su estado.
+ * Una huella por reporte, de color según su estado. Se activa con clic,
+ * toque, o Tab + Enter/Espacio.
  * 🔒 Todas se colocan en el CENTRO de su zona (lat_centro/lng_centro);
  * solo el dibujo se corre unos píxeles para que no se encimen.
  */
@@ -24,16 +25,14 @@ export function CapaHuellas({ reportes, desplazamientos, onSeleccionar }: CapaHu
       {reportes.map((reporte) => {
         const estilo = ESTILO_ESTADO[reporte.estado_caso];
         return (
-          <Marker
+          <MarcadorHuella
             key={reporte.id}
-            position={[reporte.lat_centro, reporte.lng_centro]}
-            icon={crearIconoHuella({
-              color: estilo.colorHuella,
-              tamano: TAMANO_HUELLA,
-              desplazamiento: desplazamientos.get(reporte.id) ?? [0, 0],
-            })}
-            title={`${tituloReporte(reporte)} · ${estilo.etiqueta} · ${reporte.zona} (aproximada)`}
-            eventHandlers={{ click: () => onSeleccionar(reporte.id) }}
+            posicion={[reporte.lat_centro, reporte.lng_centro]}
+            color={estilo.colorHuella}
+            tamano={TAMANO_HUELLA}
+            desplazamiento={desplazamientos.get(reporte.id) ?? SIN_DESPLAZAMIENTO}
+            etiqueta={`${tituloReporte(reporte)}, ${estilo.etiqueta}, ${reporte.zona} (aproximada). Ver posibles avistamientos`}
+            onActivar={() => onSeleccionar(reporte.id)}
           />
         );
       })}

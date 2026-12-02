@@ -1,13 +1,15 @@
 import { useMemo } from 'react';
-import { Circle, Marker } from 'react-leaflet';
+import { Circle } from 'react-leaflet';
 
 import { RADIO_ZONA_M } from '@/components/mapa/constantes-mapa';
-import { crearIconoHuella } from '@/components/mapa/iconoHuella';
+import { MarcadorHuella } from '@/components/mapa/MarcadorHuella';
 import type { Id, NivelSimilitud, ReportePublico, ReporteSimilar } from '@/types';
 
 import { COLOR_SIMILITUD, ESTILO_ESTADO, ETIQUETA_NIVEL, NIVELES, SEPARACION_SELECCION, TAMANO_HUELLA } from './constantes';
 import { tituloReporte } from './etiquetas';
 import { desplazamientosPorZona } from './posiciones';
+
+const SIN_DESPLAZAMIENTO = [0, 0] as const;
 
 interface CapaSeleccionProps {
   reporte: ReportePublico;
@@ -82,29 +84,26 @@ export function CapaSeleccion({ reporte, similares, onSeleccionar }: CapaSelecci
       />
 
       {lista.map((similar) => (
-        <Marker
+        <MarcadorHuella
           key={similar.id}
-          position={[similar.zona.lat_centro, similar.zona.lng_centro]}
-          icon={crearIconoHuella({
-            color: COLOR_SIMILITUD[similar.nivel],
-            tamano: TAMANO_HUELLA,
-            desplazamiento: desplazamientos.get(similar.id) ?? [0, 0],
-          })}
-          title={`Posible avistamiento · ${ETIQUETA_NIVEL[similar.nivel]} · ${similar.zona.nombre} (aproximada)`}
-          eventHandlers={{ click: () => onSeleccionar(similar.id) }}
+          posicion={[similar.zona.lat_centro, similar.zona.lng_centro]}
+          color={COLOR_SIMILITUD[similar.nivel]}
+          tamano={TAMANO_HUELLA}
+          desplazamiento={desplazamientos.get(similar.id) ?? SIN_DESPLAZAMIENTO}
+          etiqueta={`Posible avistamiento, ${ETIQUETA_NIVEL[similar.nivel].toLowerCase()}, ${similar.zona.nombre} (aproximada). Ver sus avistamientos`}
+          onActivar={() => onSeleccionar(similar.id)}
         />
       ))}
 
-      <Marker
-        position={[reporte.lat_centro, reporte.lng_centro]}
-        icon={crearIconoHuella({
-          color: colorSeleccion,
-          tamano: TAMANO_HUELLA,
-          seleccionada: true,
-          desplazamiento: desplazamientos.get(reporte.id) ?? [0, 0],
-        })}
+      <MarcadorHuella
+        posicion={[reporte.lat_centro, reporte.lng_centro]}
+        color={colorSeleccion}
+        tamano={TAMANO_HUELLA}
+        seleccionada
+        presionado
+        desplazamiento={desplazamientos.get(reporte.id) ?? SIN_DESPLAZAMIENTO}
         zIndexOffset={1000}
-        title={`Seleccionado: ${tituloReporte(reporte)} · ${reporte.zona} (aproximada)`}
+        etiqueta={`Seleccionado: ${tituloReporte(reporte)}, ${reporte.zona} (aproximada)`}
       />
     </>
   );
