@@ -14,7 +14,7 @@
 ### Formato de las respuestas
 - **Éxito:** el dato directo, un arreglo o un objeto.
 - **Error:** status HTTP + `{ "mensaje": "Texto para mostrar" }`. `src/lib/api.ts` ya lo convierte en `ApiError`.
-- **Datos inválidos:** `400` + `{ "mensaje": "Datos inválidos", "campos": { "color": "Es obligatorio" } }`. Sirve para marcar en rojo cada campo del formulario.
+- **Datos inválidos:** `400` + `{ "mensaje": "Datos inválidos", "campos": { "zona_id": "La zona no existe o no está activa" } }`. Sirve para marcar en rojo cada campo del formulario. En un arreglo, la clave lleva la posición: `"senas.1"` es la segunda seña.
 - **Listas paginadas:** reciben `?limite=` (1 a 100, por defecto 50) y `?pagina=` (desde 1), y devuelven el total en la cabecera **`X-Total-Count`**.
 
 ### Códigos de estado
@@ -37,6 +37,8 @@
 - `DATE` llega como `"2026-11-21"`, sin corrimiento por zona horaria (`fecha_avistamiento`, `patrocinio_*`).
 - `DATETIME` llega como fecha ISO en UTC: `"2026-11-23T04:31:55.000Z"` (`creado_en`).
 - `folio`: el id con ceros a la izquierda, mínimo 4 dígitos (`7 → "0007"`, `12345 → "12345"`).
+- `senas` llega siempre como **arreglo** (`["collar", "cojea"]`, o `[]` si no tiene), aunque en la base sea una columna `SET`.
+- `color_pelo` puede ser `null` solo en reportes creados antes de `003-similitud.sql`; los nuevos siempre lo traen.
 
 ### 🔒 Privacidad
 - Las rutas públicas **solo** devuelven reportes y adopciones **aprobados** y **nunca** incluyen `contacto`, `ip_hash`, `foto_id`, `contacto_responsable` ni `password_hash`.
@@ -75,6 +77,48 @@ Ejemplo: `GET /api/reportes?estado=necesita_ayuda&zona=2&limite=3`
 
 ### ✅ `GET /api/reportes/:id`
 Un reporte aprobado → `ReportePublico`. `404` si no existe, está pendiente o fue eliminado.
+```json
+{ "id": 9002, "folio": "9002", "nombre": null, "raza_aprox": null,
+  "color_pelo": "negro", "color": "Negro", "tamano": "grande", "es_cachorro": 0,
+  "sexo": "macho", "senas": ["collar"], "salud": "desnutrido",
+  "descripcion": "…", "fecha_avistamiento": "2026-11-20", "foto_url": null,
+  "estado_caso": "necesita_ayuda", "creado_en": "2026-11-22T03:24:54.000Z",
+  "zona_id": 2, "zona": "Zona norte", "lat_centro": 21.818, "lng_centro": -105.209 }
+```
+
+### ✅ `GET /api/reportes/:id/similares`
+**Posibles avistamientos del mismo perrito** → `ReporteSimilar[]`. `404` si el reporte base no es público.
+
+Un perro de la calle se mueve y no tiene GPS: varios reportes pueden ser del mismo perro, pero no siempre se sabe. **La app no decide que son el mismo**: solo lista reportes aprobados parecidos con un nivel de similitud. En pantalla, muéstralo como *"posible avistamiento"*, nunca como *"es el mismo perro"*.
+
+**Cómo se calcula** (constantes en `api/src/lib/similitud.ts`):
+
+| Regla | Efecto |
+|---|---|
+| `color_pelo` distinto | se descarta |
+| `tamano` distinto | se descarta |
+| Sexo contradictorio (`macho` vs. `hembra`) | se descarta |
+| Mismo sexo | +1 · si alguno es `desconocido`, ni suma ni descarta |
+| Cada seña en común | +2 |
+| Misma zona, o zona vecina (centros de zona a menos de 1.0 km) | +1 |
+| Vistos con 30 días o menos de diferencia (antes o después) | +1 |
+
+- Solo aparecen los que suman **2 puntos o más**. **Nivel:** 2 = `"bajo"`, 3–4 = `"medio"`, 5 o más = `"alto"`.
+- Orden: más puntos primero; si empatan, el visto más recientemente. Máximo **30** resultados.
+- Nunca se compara contra el propio reporte ni contra pendientes o eliminados.
+- Si el reporte base no tiene `color_pelo` (reporte antiguo), devuelve `[]`.
+
+**Devuelve:**
+```json
+[{
+  "id": 9010, "folio": "9010",
+  "zona": { "id": 2, "nombre": "Zona norte", "lat_centro": 21.818, "lng_centro": -105.209 },
+  "estado_caso": "necesita_ayuda", "foto_url": null, "fecha_avistamiento": "2026-11-27",
+  "puntos": 5, "nivel": "alto",
+  "coincidencias": ["sexo", "collar", "misma_zona", "fecha_cercana"]
+}]
+```
+`coincidencias` explica los puntos: `"sexo"`, `"misma_zona"`, `"zona_vecina"`, `"fecha_cercana"` y el nombre de cada seña en común (`"collar"`, `"cojea"`…).
 
 ### ✅ `GET /api/reportes/:id/seguimiento`
 Línea de tiempo del caso (para la ficha), del más antiguo al más nuevo → `Omit<Seguimiento, 'moderador_id'>[]`. `404` si el reporte no es público.
@@ -92,8 +136,11 @@ Crea un reporte **pendiente de moderación**. No requiere cuenta.
 | Campo | Tipo | Obligatorio | Notas |
 |---|---|---|---|
 | `zona_id` | número | ✔ | Debe existir y estar activa |
-| `color` | texto ≤ 60 | ✔ | |
+| `color_pelo` | `negro` \| `blanco` \| `cafe` \| `gris` \| `dorado` \| `manchado` \| `otro` | ✔ | Color principal; se usa para buscar similares. `dorado` = dorado/amarillo/canela, `manchado` = de varios colores |
 | `tamano` | `pequeno` \| `mediano` \| `grande` | ✔ | |
+| `sexo` | `hembra` \| `macho` \| `desconocido` | | Por defecto (o con `""`) `desconocido` |
+| `senas` | lista de `collar` \| `cojea` \| `mancha_visible` \| `oreja_caida` \| `sin_cola` \| `herida_visible` \| `ropa` \| `otra` | | 0 o varias. **JSON:** `["collar","cojea"]`. **Multipart:** el campo repetido (`senas=collar`, `senas=cojea`) o separado por comas (`"collar,cojea"`). Las repetidas se ignoran |
+| `color` | texto ≤ 60 | | Detalle libre del color ("café con patas blancas") |
 | `salud` | `sano` \| `herido` \| `enfermo` \| `desnutrido` \| `en_peligro` | ✔ | |
 | `fecha_avistamiento` | `"AAAA-MM-DD"` | ✔ | No futura ni de hace más de un año |
 | `es_cachorro` | booleano (`true`/`false`, `1`/`0`, `"on"`) | | Por defecto `false` |
@@ -115,6 +162,7 @@ Si Cloudinary no está configurado, se crea **sin foto**: `"foto_guardada": fals
 **Ejemplo con foto desde el frontend:**
 ```ts
 const datos = new FormData(formulario);           // incluye el <input type="file" name="foto">
+// Las señas como casillas <input type="checkbox" name="senas" value="collar"> se envían repetidas: ya funciona.
 await api.post('/reportes', datos);               // src/lib/api.ts manda FormData tal cual
 ```
 
@@ -171,7 +219,9 @@ Cola de reportes **pendientes**, del más antiguo al más nuevo · paginado (`li
 ```ts
 {
   id, folio, zona_id, zona,          // zona = nombre ("Centro")
-  nombre, raza_aprox, color, tamano, es_cachorro, salud, descripcion,
+  nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo,
+  senas,                             // arreglo: ["collar", "cojea"] o []
+  salud, descripcion,
   fecha_avistamiento, foto_url,
   contacto,                          // PRIVADO: solo para el equipo
   estado_caso, duplicado_de, creado_en,
