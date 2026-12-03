@@ -3,11 +3,14 @@
 --
 -- ⚠️  SOLO PARA DESARROLLO LOCAL. NUNCA CARGAR EN PRODUCCIÓN.
 --
--- - Requiere haber cargado antes geopatitas.sql (usa las zonas 1 a 5).
+-- - Requiere haber cargado antes geopatitas.sql, 002-folio-vista.sql y
+--   003-similitud.sql (usa las zonas 1 a 5 y las columnas color_pelo,
+--   sexo y senas).
 -- - Solo contiene INSERT: no cambia la estructura de la base.
 -- - Todos los ids empiezan en 9001 para distinguirlos de datos reales.
 --   Por eso, en local, los siguientes reportes que crees tendrán ids > 9000.
--- - Usa INSERT IGNORE: se puede cargar dos veces sin duplicar filas.
+-- - Usa INSERT IGNORE (y ON DUPLICATE KEY UPDATE en los reportes
+--   9001-9009): se puede cargar dos veces sin duplicar filas.
 -- - Correos con dominio .invalid y teléfonos 555-000-xxxx: no existen.
 -- - El moderador de prueba está INACTIVO y su contraseña no es un hash
 --   válido: no se puede iniciar sesión con él. Solo existe porque
@@ -30,56 +33,137 @@ INSERT IGNORE INTO moderadores (id, nombre, correo, password_hash, rol, activo) 
 --   9001-9006 aprobados (aparecen en el mapa)
 --   9007-9008 pendientes (solo en moderación)
 --   9009      eliminado por duplicado de 9002 (no aparece en ningún lado)
+--
+-- ON DUPLICATE KEY UPDATE: si 9001-9009 ya estaban cargados desde antes de
+-- 003-similitud.sql, solo les completa color_pelo, sexo y senas.
 -- ---------------------------------------------------------------------
-INSERT IGNORE INTO reportes
-  (id, zona_id, nombre, raza_aprox, color, tamano, es_cachorro, salud, descripcion,
+INSERT INTO reportes
+  (id, zona_id, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud, descripcion,
    fecha_avistamiento, foto_url, foto_id, contacto, ip_hash,
    estado_moderacion, estado_caso, duplicado_de, creado_en)
 VALUES
-  (9001, 2, NULL, 'Mestizo', 'Café con blanco', 'mediano', 0, 'herido',
+  (9001, 2, NULL, 'Mestizo', 'manchado', 'Café con blanco', 'mediano', 0, 'desconocido', 'collar,oreja_caida,herida_visible', 'herido',
    '[PRUEBA] Herida leve en una pata. Collar azul gastado, oreja izquierda caída.',
    CURDATE() - INTERVAL 1 DAY, NULL, NULL, '555-000-0001 (ficticio)', NULL,
    'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 2 HOUR),
 
-  (9002, 2, NULL, NULL, 'Negro', 'grande', 0, 'desnutrido',
+  (9002, 2, NULL, NULL, 'negro', 'Negro', 'grande', 0, 'macho', 'collar', 'desnutrido',
    '[PRUEBA] Se ve desnutrido. Collar rojo, muy tranquilo.',
    CURDATE() - INTERVAL 2 DAY, NULL, NULL, NULL, NULL,
    'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 DAY),
 
-  (9003, 1, 'Manchitas (prueba)', 'Mestizo', 'Blanco con manchas cafés', 'pequeno', 0, 'sano',
+  (9003, 1, 'Manchitas (prueba)', 'Mestizo', 'manchado', 'Blanco con manchas cafés', 'pequeno', 0, 'hembra', '', 'sano',
    '[PRUEBA] Asustadizo, cola corta.',
    CURDATE() - INTERVAL 2 DAY, NULL, NULL, NULL, NULL,
    'aprobado', 'en_seguimiento', NULL, NOW() - INTERVAL 30 HOUR),
 
-  (9004, 1, NULL, NULL, 'Canela', 'pequeno', 1, 'en_peligro',
+  (9004, 1, NULL, NULL, 'dorado', 'Canela', 'pequeno', 1, 'desconocido', '', 'en_peligro',
    '[PRUEBA] Cachorro solo, posible abandono. Sin collar.',
    CURDATE(), NULL, NULL, '555-000-0004 (ficticio)', NULL,
    'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 5 HOUR),
 
-  (9005, 3, NULL, 'Mestizo', 'Canela', 'mediano', 0, 'sano',
+  (9005, 3, NULL, 'Mestizo', 'dorado', 'Canela', 'mediano', 0, 'hembra', 'mancha_visible', 'sano',
    '[PRUEBA] Atendido por veterinaria aliada. Mancha blanca en el pecho.',
    CURDATE() - INTERVAL 20 DAY, NULL, NULL, NULL, NULL,
    'aprobado', 'atendido', NULL, NOW() - INTERVAL 20 DAY),
 
-  (9006, 3, NULL, NULL, 'Gris', 'grande', 0, 'enfermo',
+  (9006, 3, NULL, NULL, 'gris', 'Gris', 'grande', 0, 'macho', 'collar,cojea', 'enfermo',
    '[PRUEBA] Cojea un poco. Pelo largo, collar café.',
    CURDATE() - INTERVAL 3 DAY, NULL, NULL, NULL, NULL,
    'aprobado', 'en_seguimiento', NULL, NOW() - INTERVAL 3 DAY),
 
-  (9007, 4, NULL, NULL, 'Blanco', 'mediano', 0, 'sano',
+  (9007, 4, NULL, NULL, 'blanco', 'Blanco', 'mediano', 0, 'desconocido', '', 'sano',
    '[PRUEBA] Pendiente de moderación.',
    CURDATE(), NULL, NULL, 'prueba.pendiente@geopatitas.invalid', NULL,
    'pendiente', 'necesita_ayuda', NULL, NOW() - INTERVAL 20 MINUTE),
 
-  (9008, 1, NULL, NULL, 'Café', 'pequeno', 1, 'desnutrido',
+  (9008, 1, NULL, NULL, 'cafe', 'Café', 'pequeno', 1, 'desconocido', '', 'desnutrido',
    '[PRUEBA] Tres cachorros cafés. Pendiente de moderación.',
    CURDATE(), NULL, NULL, NULL, NULL,
    'pendiente', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 HOUR),
 
-  (9009, 2, NULL, NULL, 'Negro', 'grande', 0, 'desnutrido',
+  (9009, 2, NULL, NULL, 'negro', 'Negro', 'grande', 0, 'macho', 'collar', 'desnutrido',
    '[PRUEBA] Duplicado del reporte 9002.',
    CURDATE() - INTERVAL 1 DAY, NULL, NULL, NULL, NULL,
-   'eliminado', 'necesita_ayuda', 9002, NOW() - INTERVAL 3 HOUR);
+   'eliminado', 'necesita_ayuda', 9002, NOW() - INTERVAL 3 HOUR)
+ON DUPLICATE KEY UPDATE
+  color_pelo = VALUES(color_pelo),
+  sexo       = VALUES(sexo),
+  senas      = VALUES(senas);
+
+-- ---------------------------------------------------------------------
+-- Reportes parecidos, para probar GET /api/reportes/:id/similares
+--
+-- Esperado para el reporte base 9002 (negro, grande, macho, collar,
+-- Zona norte, visto hace 2 días) con las reglas de src/lib/similitud.ts
+-- (zona vecina = centros a menos de 1.0 km; el Centro es vecino de todas,
+-- las zonas en diagonal quedan a ~1.06 km y las opuestas a ~1.5 km):
+--   9010 → 5 pts, alto   (sexo + collar + misma zona + fecha)
+--   9011 → 3 pts, medio  (collar + fecha; sexo "desconocido" no suma;
+--                         Zona sur no es vecina de Zona norte)
+--   9013 → 2 pts, bajo   (sexo + zona vecina [Centro]; visto hace 50 días)
+--   9012 → no aparece    (hembra: sexo distinto, se descarta)
+--   9018 → no aparece    (hembra: sexo distinto, se descarta; sin esa regla
+--                         sumaría 4 pts por collar + misma zona + fecha)
+--   9014 → no aparece    (tamaño distinto)
+--   9015 → no aparece    (color distinto)
+--   9016 → no aparece    (pendiente: no es público)
+--   9009 → no aparece    (eliminado)
+--
+-- Esperado para el reporte base 9006 (gris, grande, macho, collar + cojea,
+-- Zona sur):
+--   9017 → 3 pts, medio  (cojea + fecha; Zona oriente está en diagonal:
+--                         no es vecina de Zona sur)
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO reportes
+  (id, zona_id, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud, descripcion,
+   fecha_avistamiento, foto_url, foto_id, contacto, ip_hash,
+   estado_moderacion, estado_caso, duplicado_de, creado_en)
+VALUES
+  (9010, 2, NULL, NULL, 'negro', NULL, 'grande', 0, 'macho', 'collar', 'desnutrido',
+   '[PRUEBA] Negro grande con collar rojo, cerca del mercado.',
+   CURDATE() - INTERVAL 5 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 5 DAY),
+
+  (9011, 3, NULL, NULL, 'negro', 'Negro, pelo corto', 'grande', 0, 'desconocido', 'collar', 'sano',
+   '[PRUEBA] Negro grande con collar. No se alcanzó a ver si es macho o hembra.',
+   CURDATE() - INTERVAL 10 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 10 DAY),
+
+  (9012, 2, NULL, NULL, 'negro', NULL, 'grande', 0, 'hembra', '', 'sano',
+   '[PRUEBA] Perra negra grande, sin collar.',
+   CURDATE() - INTERVAL 60 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 60 DAY),
+
+  (9013, 1, NULL, NULL, 'negro', NULL, 'grande', 0, 'macho', '', 'desnutrido',
+   '[PRUEBA] Negro grande, flaco, sin collar.',
+   CURDATE() - INTERVAL 50 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 50 DAY),
+
+  (9014, 2, NULL, NULL, 'negro', NULL, 'mediano', 0, 'macho', 'collar', 'sano',
+   '[PRUEBA] Negro MEDIANO con collar: no debe salir como similar de 9002.',
+   CURDATE() - INTERVAL 1 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 DAY),
+
+  (9015, 2, NULL, NULL, 'cafe', NULL, 'grande', 0, 'macho', 'collar', 'sano',
+   '[PRUEBA] CAFÉ grande con collar: no debe salir como similar de 9002.',
+   CURDATE() - INTERVAL 1 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 DAY),
+
+  (9016, 2, NULL, NULL, 'negro', NULL, 'grande', 0, 'macho', 'collar', 'desnutrido',
+   '[PRUEBA] Igual a 9002 pero PENDIENTE: no debe salir como similar.',
+   CURDATE(), NULL, NULL, NULL, NULL,
+   'pendiente', 'necesita_ayuda', NULL, NOW() - INTERVAL 30 MINUTE),
+
+  (9017, 5, NULL, NULL, 'gris', 'Gris, pelo largo', 'grande', 0, 'desconocido', 'cojea', 'enfermo',
+   '[PRUEBA] Gris grande que cojea, sin collar visible.',
+   CURDATE() - INTERVAL 1 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 1 DAY),
+
+  (9018, 2, NULL, NULL, 'negro', NULL, 'grande', 0, 'hembra', 'collar', 'sano',
+   '[PRUEBA] Perra negra grande con collar: hembra, no debe salir como similar de 9002 (macho).',
+   CURDATE() - INTERVAL 3 DAY, NULL, NULL, NULL, NULL,
+   'aprobado', 'necesita_ayuda', NULL, NOW() - INTERVAL 3 DAY);
 
 -- ---------------------------------------------------------------------
 -- Bitácora de moderación

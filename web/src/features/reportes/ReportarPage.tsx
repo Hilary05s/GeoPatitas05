@@ -3,17 +3,52 @@ import type { ChangeEvent, FormEvent } from 'react';
 
 import { IconoHuella } from '@/layout/IconoHuella';
 import { api, ApiError } from '@/lib/api';
-import type { Id, Salud, Tamano, Zona } from '@/types';
+import {
+  ETIQUETA_COLOR_PELO,
+  ETIQUETA_SENA,
+  ETIQUETA_SEXO,
+  ETIQUETA_TAMANO,
+} from '@/lib/etiquetas';
+import type { ColorPelo, Id, Salud, Sena, Sexo, Tamano, Zona } from '@/types';
 
 import { prepararFoto } from './limpiarFoto';
 import { MapaSelectorZona } from './MapaSelectorZona';
 import { ReporteEnviado } from './ReporteEnviado';
 import type { RespuestaCrearReporte } from './ReporteEnviado';
 
-const OPCIONES_TAMANO: { valor: Tamano; etiqueta: string }[] = [
-  { valor: 'pequeno', etiqueta: 'Pequeño' },
-  { valor: 'mediano', etiqueta: 'Mediano' },
-  { valor: 'grande', etiqueta: 'Grande' },
+const COLORES_PELO: ColorPelo[] = [
+  'negro',
+  'blanco',
+  'cafe',
+  'gris',
+  'dorado',
+  'manchado',
+  'otro',
+];
+
+const MUESTRA_COLOR_PELO: Record<ColorPelo, string> = {
+  negro: 'bg-neutral-900 border-neutral-900',
+  blanco: 'bg-white border-linea',
+  cafe: 'bg-amber-900 border-amber-950',
+  gris: 'bg-neutral-400 border-neutral-500',
+  dorado: 'bg-amber-400 border-amber-500',
+  manchado: 'bg-gradient-to-tr from-neutral-900 via-white to-amber-800 border-linea',
+  otro: 'bg-gradient-to-tr from-amber-300 via-emerald-300 to-sky-300 border-linea',
+};
+
+const TAMANOS: Tamano[] = ['pequeno', 'mediano', 'grande'];
+
+const SEXOS: Sexo[] = ['hembra', 'macho', 'desconocido'];
+
+const SENAS: Sena[] = [
+  'collar',
+  'cojea',
+  'mancha_visible',
+  'oreja_caida',
+  'sin_cola',
+  'herida_visible',
+  'ropa',
+  'otra',
 ];
 
 const OPCIONES_SALUD: { valor: Salud; etiqueta: string }[] = [
@@ -23,6 +58,14 @@ const OPCIONES_SALUD: { valor: Salud; etiqueta: string }[] = [
   { valor: 'desnutrido', etiqueta: 'Desnutrido' },
   { valor: 'en_peligro', etiqueta: 'En peligro' },
 ];
+
+function capitalizar(texto: string): string {
+  return texto ? texto[0].toUpperCase() + texto.slice(1) : texto;
+}
+
+function etiquetaSexoOpcion(valor: Sexo): string {
+  return valor === 'desconocido' ? 'No sé' : ETIQUETA_SEXO[valor];
+}
 
 function fechaHoyIso(): string {
   const hoy = new Date();
@@ -46,6 +89,7 @@ function extraerErroresCampos(datos: unknown): Record<string, string> {
  * Página: Reportar un perrito (/reportar)
  * - Obtiene zonas con GET /api/zonas.
  * - Envía POST /api/reportes (FormData si hay foto, JSON si no).
+ * - Incluye color_pelo, tamano, sexo y senas para posibles avistamientos.
  * - Nunca pide ni envía coordenadas exactas ni domicilios.
  */
 export function ReportarPage() {
@@ -56,9 +100,12 @@ export function ReportarPage() {
 
   const [nombre, setNombre] = useState('');
   const [razaAprox, setRazaAprox] = useState('');
+  const [colorPelo, setColorPelo] = useState<ColorPelo | null>(null);
   const [color, setColor] = useState('');
   const [zonaId, setZonaId] = useState<Id | null>(null);
   const [tamano, setTamano] = useState<Tamano>('mediano');
+  const [sexo, setSexo] = useState<Sexo>('desconocido');
+  const [senas, setSenas] = useState<Sena[]>([]);
   const [salud, setSalud] = useState<Salud>('sano');
   const [esCachorro, setEsCachorro] = useState(false);
   const [fechaAvistamiento, setFechaAvistamiento] = useState(fechaHoyIso);
@@ -121,6 +168,13 @@ export function ReportarPage() {
     });
   }
 
+  function alternarSena(sena: Sena) {
+    setSenas((actual) =>
+      actual.includes(sena) ? actual.filter((item) => item !== sena) : [...actual, sena],
+    );
+    limpiarError('senas');
+  }
+
   async function manejarCambioFoto(evento: ChangeEvent<HTMLInputElement>) {
     const archivo = evento.target.files?.[0];
     evento.target.value = '';
@@ -150,11 +204,14 @@ export function ReportarPage() {
 
   function validarFormulario(): Record<string, string> {
     const nuevos: Record<string, string> = {};
-    if (!color.trim()) {
-      nuevos.color = 'Indica el color principal del perrito.';
+    if (!colorPelo) {
+      nuevos.color_pelo = 'Elige el color de pelo principal del perrito.';
     }
     if (!zonaId) {
       nuevos.zona_id = 'Elige una zona aproximada en la lista o en el mapa.';
+    }
+    if (!tamano) {
+      nuevos.tamano = 'Elige el tamaño aproximado del perrito.';
     }
     if (!fechaAvistamiento) {
       nuevos.fecha_avistamiento = 'Indica cuándo viste al perrito.';
@@ -172,6 +229,8 @@ export function ReportarPage() {
       return;
     }
 
+    if (!colorPelo || !zonaId) return;
+
     setErroresCampo({});
     setEnviando(true);
 
@@ -181,10 +240,15 @@ export function ReportarPage() {
       if (foto) {
         const formData = new FormData();
         formData.append('zona_id', String(zonaId));
+        formData.append('color_pelo', colorPelo);
+        if (color.trim()) formData.append('color', color.trim());
+        formData.append('tamano', tamano);
+        formData.append('sexo', sexo);
+        for (const sena of senas) {
+          formData.append('senas', sena);
+        }
         if (nombre.trim()) formData.append('nombre', nombre.trim());
         if (razaAprox.trim()) formData.append('raza_aprox', razaAprox.trim());
-        formData.append('color', color.trim());
-        formData.append('tamano', tamano);
         formData.append('es_cachorro', esCachorro ? '1' : '0');
         formData.append('salud', salud);
         if (descripcion.trim()) formData.append('descripcion', descripcion.trim());
@@ -195,10 +259,13 @@ export function ReportarPage() {
       } else {
         cuerpo = {
           zona_id: zonaId,
+          color_pelo: colorPelo,
+          ...(color.trim() ? { color: color.trim() } : {}),
+          tamano,
+          sexo,
+          senas,
           ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
           ...(razaAprox.trim() ? { raza_aprox: razaAprox.trim() } : {}),
-          color: color.trim(),
-          tamano,
           es_cachorro: esCachorro ? 1 : 0,
           salud,
           ...(descripcion.trim() ? { descripcion: descripcion.trim() } : {}),
@@ -226,9 +293,12 @@ export function ReportarPage() {
   function reiniciarFormulario() {
     setNombre('');
     setRazaAprox('');
+    setColorPelo(null);
     setColor('');
     setZonaId(null);
     setTamano('mediano');
+    setSexo('desconocido');
+    setSenas([]);
     setSalud('sano');
     setEsCachorro(false);
     setFechaAvistamiento(fechaHoyIso());
@@ -257,7 +327,7 @@ export function ReportarPage() {
           Reportar un perrito
         </h1>
 
-        <div className="flex flex-col gap-3 rounded-[18px] border-2 border-dashed border-marca bg-menta/50 p-5">
+        <div className="flex flex-col gap-3 rounded-[18px] border-2 border-dashed border-marca bg-menta/50 p-5 max-sm:p-4">
           <div className="flex flex-wrap items-center gap-3.5">
             <span
               aria-hidden="true"
@@ -266,7 +336,7 @@ export function ReportarPage() {
               <IconoHuella />
             </span>
 
-            <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
+            <div className="flex min-w-[180px] flex-1 flex-col gap-0.5">
               <strong className="text-[15px] text-tinta">Fotografía (opcional)</strong>
               <span className="text-sm text-gris-2">
                 No necesitas una foto para reportar. Tu aviso es igual de valioso.
@@ -274,7 +344,7 @@ export function ReportarPage() {
             </div>
 
             <div className="flex flex-wrap gap-2.5">
-              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-boton border-2 border-marca bg-white px-4 py-2 text-sm font-bold text-marca transition hover:bg-menta">
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-boton border-2 border-marca bg-white px-4 py-2 text-sm font-bold text-marca transition focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accion hover:bg-menta">
                 Elegir imagen
                 <input
                   ref={inputGaleriaRef}
@@ -286,7 +356,7 @@ export function ReportarPage() {
                 />
               </label>
 
-              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-boton border-2 border-transparent bg-marca px-4 py-2 text-sm font-bold text-white transition hover:bg-tinta">
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-boton border-2 border-transparent bg-marca px-4 py-2 text-sm font-bold text-white transition focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accion hover:bg-tinta">
                 Tomar foto
                 <input
                   ref={inputCamaraRef}
@@ -335,7 +405,107 @@ export function ReportarPage() {
           )}
         </div>
 
+        <fieldset
+          aria-invalid={Boolean(erroresCampo.color_pelo)}
+          aria-describedby={erroresCampo.color_pelo ? 'error-color-pelo' : 'ayuda-color-pelo'}
+          className="m-0 flex flex-col gap-2 border-0 p-0"
+        >
+          <legend className="mb-1 text-sm font-bold text-tinta">Color de pelo *</legend>
+          <p id="ayuda-color-pelo" className="m-0 text-xs text-gris-2">
+            Ayuda a encontrar posibles avistamientos del mismo perrito en el mapa.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {COLORES_PELO.map((valor) => {
+              const seleccionado = colorPelo === valor;
+              return (
+                <label
+                  key={valor}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accion ${
+                    seleccionado
+                      ? 'border-tinta bg-kraft-suave text-tinta'
+                      : erroresCampo.color_pelo
+                        ? 'border-peligro bg-white text-texto hover:bg-crema'
+                        : 'border-linea bg-white text-texto hover:bg-crema'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="color_pelo"
+                    value={valor}
+                    checked={seleccionado}
+                    onChange={() => {
+                      setColorPelo(valor);
+                      limpiarError('color_pelo');
+                    }}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`size-4 shrink-0 rounded-full border ${MUESTRA_COLOR_PELO[valor]}`}
+                  />
+                  {capitalizar(ETIQUETA_COLOR_PELO[valor])}
+                </label>
+              );
+            })}
+          </div>
+          {erroresCampo.color_pelo && (
+            <span id="error-color-pelo" role="alert" className="text-xs font-semibold text-peligro">
+              {erroresCampo.color_pelo}
+            </span>
+          )}
+        </fieldset>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-2 text-sm font-bold text-tinta">
+            Detalle del color (opcional)
+            <input
+              type="text"
+              name="color"
+              value={color}
+              maxLength={60}
+              aria-invalid={Boolean(erroresCampo.color)}
+              onChange={(evento) => {
+                setColor(evento.target.value);
+                limpiarError('color');
+              }}
+              placeholder="Ej. café con patas blancas"
+              className={`min-h-11 rounded-boton border bg-white px-3.5 py-2.5 text-[15px] font-normal text-texto placeholder:text-gris ${
+                erroresCampo.color ? 'border-peligro' : 'border-linea'
+              }`}
+            />
+            {erroresCampo.color && (
+              <span className="text-xs font-semibold text-peligro">{erroresCampo.color}</span>
+            )}
+          </label>
+
+          <label className="flex flex-col gap-2 text-sm font-bold text-tinta">
+            Zona donde fue visto *
+            <select
+              name="zona_id"
+              required
+              value={zonaId ?? ''}
+              aria-invalid={Boolean(erroresCampo.zona_id)}
+              onChange={(evento) => {
+                const valor = evento.target.value;
+                setZonaId(valor ? Number(valor) : null);
+                limpiarError('zona_id');
+              }}
+              className={`min-h-11 rounded-boton border bg-white px-3.5 py-2.5 text-[15px] font-normal text-texto ${
+                erroresCampo.zona_id ? 'border-peligro' : 'border-linea'
+              }`}
+            >
+              <option value="">{cargandoZonas ? 'Cargando zonas…' : 'Selecciona una zona'}</option>
+              {zonas.map((zona) => (
+                <option key={zona.id} value={zona.id}>
+                  {zona.nombre}
+                </option>
+              ))}
+            </select>
+            {erroresCampo.zona_id && (
+              <span className="text-xs font-semibold text-peligro">{erroresCampo.zona_id}</span>
+            )}
+          </label>
+
           <label className="flex flex-col gap-2 text-sm font-bold text-tinta">
             Nombre (opcional)
             <input
@@ -373,89 +543,112 @@ export function ReportarPage() {
               <span className="text-xs font-semibold text-peligro">{erroresCampo.raza_aprox}</span>
             )}
           </label>
-
-          <label className="flex flex-col gap-2 text-sm font-bold text-tinta">
-            Color
-            <input
-              type="text"
-              name="color"
-              required
-              value={color}
-              maxLength={60}
-              aria-invalid={Boolean(erroresCampo.color)}
-              onChange={(evento) => {
-                setColor(evento.target.value);
-                limpiarError('color');
-              }}
-              placeholder="Ej. café con blanco"
-              className={`min-h-11 rounded-boton border bg-white px-3.5 py-2.5 text-[15px] font-normal text-texto placeholder:text-gris ${
-                erroresCampo.color ? 'border-peligro' : 'border-linea'
-              }`}
-            />
-            {erroresCampo.color && (
-              <span className="text-xs font-semibold text-peligro">{erroresCampo.color}</span>
-            )}
-          </label>
-
-          <label className="flex flex-col gap-2 text-sm font-bold text-tinta">
-            Zona donde fue visto
-            <select
-              name="zona_id"
-              required
-              value={zonaId ?? ''}
-              aria-invalid={Boolean(erroresCampo.zona_id)}
-              onChange={(evento) => {
-                const valor = evento.target.value;
-                setZonaId(valor ? Number(valor) : null);
-                limpiarError('zona_id');
-              }}
-              className={`min-h-11 rounded-boton border bg-white px-3.5 py-2.5 text-[15px] font-normal text-texto ${
-                erroresCampo.zona_id ? 'border-peligro' : 'border-linea'
-              }`}
-            >
-              <option value="">{cargandoZonas ? 'Cargando zonas…' : 'Selecciona una zona'}</option>
-              {zonas.map((zona) => (
-                <option key={zona.id} value={zona.id}>
-                  {zona.nombre}
-                </option>
-              ))}
-            </select>
-            {erroresCampo.zona_id && (
-              <span className="text-xs font-semibold text-peligro">{erroresCampo.zona_id}</span>
-            )}
-          </label>
         </div>
 
-        <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-2 text-sm font-bold text-tinta">Tamaño</legend>
-          <div className="flex flex-wrap gap-2.5">
-            {OPCIONES_TAMANO.map((opcion) => {
-              const seleccionado = tamano === opcion.valor;
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 text-sm font-bold text-tinta">Tamaño *</legend>
+            <div className="flex flex-wrap gap-2">
+              {TAMANOS.map((valor) => {
+                const seleccionado = tamano === valor;
+                return (
+                  <label
+                    key={valor}
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[15px] font-medium transition focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accion ${
+                      seleccionado
+                        ? 'border-tinta bg-kraft-suave text-tinta'
+                        : 'border-linea bg-white text-texto hover:bg-crema'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="tamano"
+                      value={valor}
+                      checked={seleccionado}
+                      onChange={() => {
+                        setTamano(valor);
+                        limpiarError('tamano');
+                      }}
+                      className="accent-marca"
+                    />
+                    {capitalizar(ETIQUETA_TAMANO[valor])}
+                  </label>
+                );
+              })}
+            </div>
+            {erroresCampo.tamano && (
+              <span className="text-xs font-semibold text-peligro">{erroresCampo.tamano}</span>
+            )}
+          </fieldset>
+
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className="mb-1 text-sm font-bold text-tinta">Sexo (opcional)</legend>
+            <div className="flex flex-wrap gap-2">
+              {SEXOS.map((valor) => {
+                const seleccionado = sexo === valor;
+                return (
+                  <label
+                    key={valor}
+                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-[15px] font-medium transition focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accion ${
+                      seleccionado
+                        ? 'border-tinta bg-kraft-suave text-tinta'
+                        : 'border-linea bg-white text-texto hover:bg-crema'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="sexo"
+                      value={valor}
+                      checked={seleccionado}
+                      onChange={() => {
+                        setSexo(valor);
+                        limpiarError('sexo');
+                      }}
+                      className="accent-marca"
+                    />
+                    {etiquetaSexoOpcion(valor)}
+                  </label>
+                );
+              })}
+            </div>
+            {erroresCampo.sexo && (
+              <span className="text-xs font-semibold text-peligro">{erroresCampo.sexo}</span>
+            )}
+          </fieldset>
+        </div>
+
+        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1 text-sm font-bold text-tinta">
+            Señas particulares (opcional)
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {SENAS.map((sena) => {
+              const marcada = senas.includes(sena);
               return (
                 <label
-                  key={opcion.valor}
-                  className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4.5 py-2 text-[15px] font-medium transition ${
-                    seleccionado
-                      ? 'border-tinta bg-kraft-suave text-tinta'
+                  key={sena}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accion ${
+                    marcada
+                      ? 'border-marca bg-menta text-tinta font-semibold'
                       : 'border-linea bg-white text-texto hover:bg-crema'
                   }`}
                 >
                   <input
-                    type="radio"
-                    name="tamano"
-                    value={opcion.valor}
-                    checked={seleccionado}
-                    onChange={() => {
-                      setTamano(opcion.valor);
-                      limpiarError('tamano');
-                    }}
-                    className="accent-marca"
+                    type="checkbox"
+                    name="senas"
+                    value={sena}
+                    checked={marcada}
+                    onChange={() => alternarSena(sena)}
+                    className="size-4 accent-marca"
                   />
-                  {opcion.etiqueta}
+                  {ETIQUETA_SENA[sena]}
                 </label>
               );
             })}
           </div>
+          {erroresCampo.senas && (
+            <span className="text-xs font-semibold text-peligro">{erroresCampo.senas}</span>
+          )}
         </fieldset>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -476,10 +669,13 @@ export function ReportarPage() {
                 </option>
               ))}
             </select>
+            {erroresCampo.salud && (
+              <span className="text-xs font-semibold text-peligro">{erroresCampo.salud}</span>
+            )}
           </label>
 
           <label className="flex flex-col gap-2 text-sm font-bold text-tinta">
-            Fecha del avistamiento
+            Fecha del avistamiento *
             <input
               type="date"
               name="fecha_avistamiento"

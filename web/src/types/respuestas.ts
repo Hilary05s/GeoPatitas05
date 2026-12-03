@@ -2,8 +2,39 @@
  * Formas de las RESPUESTAS de la API que no son exactamente una tabla o vista.
  * Detalle de cada endpoint en docs/API.md.
  */
-import type { FechaHora } from './comunes';
-import type { Moderador, Reporte, Seguimiento } from './tablas';
+import type { EstadoCaso, Fecha, FechaHora, Id, Sena } from './comunes';
+import type { Moderador, Reporte, Seguimiento, Zona } from './tablas';
+
+// ---------- Posibles avistamientos del mismo perrito ----------
+
+/** Qué tan parecido es: 2 pts = "bajo", 3–4 = "medio", 5 o más = "alto". */
+export type NivelSimilitud = 'bajo' | 'medio' | 'alto';
+
+/**
+ * Qué coincidió con el reporte base. Además de estas, cada seña en común
+ * aparece con su propio nombre (p. ej. "collar").
+ */
+export type CoincidenciaSimilitud = 'sexo' | 'misma_zona' | 'zona_vecina' | 'fecha_cercana' | Sena;
+
+/**
+ * GET /api/reportes/:id/similares → ReporteSimilar[]
+ * Reportes aprobados PARECIDOS (mismo color de pelo y tamaño). La app NO afirma
+ * que sean el mismo perro: muéstralo como "posible avistamiento".
+ * Ordenados por puntos y luego por fecha; máximo 30.
+ */
+export interface ReporteSimilar {
+  id: Id;
+  /** Id con ceros a la izquierda, mínimo 4 dígitos: 7 → "0007". */
+  folio: string;
+  /** Zona aproximada: coordenadas del CENTRO de la zona, nunca las del perrito. */
+  zona: Pick<Zona, 'id' | 'nombre' | 'lat_centro' | 'lng_centro'>;
+  estado_caso: EstadoCaso;
+  foto_url: string | null;
+  fecha_avistamiento: Fecha;
+  puntos: number;
+  nivel: NivelSimilitud;
+  coincidencias: CoincidenciaSimilitud[];
+}
 
 // ---------- Seguimiento público ----------
 

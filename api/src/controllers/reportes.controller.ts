@@ -6,9 +6,15 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { pool } from '../lib/bd.js';
 import { borrarFoto, fotosHabilitadas, subirFoto, type FotoSubida } from '../lib/cloudinary.js';
 import { config } from '../lib/config.js';
-import { Filtros } from '../lib/consultas.js';
+import { Filtros, senasComoLista } from '../lib/consultas.js';
 import { ErrorHttp } from '../lib/errores.js';
 import { procesarFoto } from '../lib/imagenes.js';
+import {
+  compararReportes,
+  LIMITE_SIMILARES,
+  MAX_CANDIDATOS,
+  type DatosComparables,
+} from '../lib/similitud.js';
 import { desplazamiento, idParam } from '../schemas/comunes.js';
 import { crearReporte as esquemaCrearReporte, filtrosReportes } from '../schemas/reportes.schemas.js';
 
@@ -18,8 +24,8 @@ import { crearReporte as esquemaCrearReporte, filtrosReportes } from '../schemas
  * Las coordenadas son las del CENTRO DE LA ZONA, nunca las del perrito.
  */
 const COLUMNAS_PUBLICAS = `
-  id, folio, nombre, raza_aprox, color, tamano, es_cachorro, salud, descripcion,
-  fecha_avistamiento, foto_url, estado_caso, creado_en,
+  id, folio, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud,
+  descripcion, fecha_avistamiento, foto_url, estado_caso, creado_en,
   zona_id, zona, lat_centro, lng_centro`;
 
 /**
@@ -48,7 +54,7 @@ export const listarReportes: RequestHandler = async (req, res) => {
   );
 
   res.set('X-Total-Count', String(conteo?.total ?? 0));
-  res.json(filas);
+  res.json(filas.map(senasComoLista));
 };
 
 /** Busca un reporte aprobado o lanza 404. */
@@ -59,7 +65,7 @@ async function buscarReportePublico(id: number) {
   );
   const reporte = filas[0];
   if (!reporte) throw new ErrorHttp(404, 'Reporte no encontrado');
-  return reporte;
+  return senasComoLista(reporte);
 }
 
 /** GET /api/reportes/:id — un reporte aprobado (404 si no existe o no está aprobado). */
@@ -84,6 +90,64 @@ export const listarSeguimiento: RequestHandler = async (req, res) => {
     [id],
   );
   res.json(filas);
+};
+
+/**
+ * GET /api/reportes/:id/similares — posibles avistamientos del mismo perrito.
+ *
+ * La app NO decide que son el mismo perro: solo lista reportes PÚBLICOS
+ * (aprobados) parecidos, con puntos, nivel y qué coincidió.
+ * Reglas y constantes: src/lib/similitud.ts.
+ * Las coordenadas son las del CENTRO DE LA ZONA, nunca las del perrito.
+ */
+export const listarSimilares: RequestHandler = async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  const base = await buscarReportePublico(id); // 404 si no es público
+
+  // Reportes de antes de 003-similitud.sql pueden no tener color_pelo: no hay con qué comparar
+  if (!base.color_pelo) {
+    res.json([]);
+    return;
+  }
+
+  // Filtro obligatorio en SQL (usa idx_reportes_similitud): mismo color y tamaño
+  const [candidatos] = await pool.query<RowDataPacket[]>(
+    `SELECT id, folio, estado_caso, foto_url, fecha_avistamiento, sexo, senas,
+            zona_id, zona, lat_centro, lng_centro
+       FROM v_reportes_publicos
+      WHERE color_pelo = ? AND tamano = ? AND id <> ?
+      ORDER BY fecha_avistamiento DESC, id DESC
+      LIMIT ?`,
+    [base.color_pelo, base.tamano, id, MAX_CANDIDATOS],
+  );
+
+  const similares = candidatos
+    .map(senasComoLista)
+    .flatMap((otro) => {
+      const resultado = compararReportes(base as DatosComparables, otro as DatosComparables);
+      if (!resultado) return [];
+      return [
+        {
+          id: otro.id,
+          folio: otro.folio,
+          zona: { id: otro.zona_id, nombre: otro.zona, lat_centro: otro.lat_centro, lng_centro: otro.lng_centro },
+          estado_caso: otro.estado_caso,
+          foto_url: otro.foto_url,
+          fecha_avistamiento: otro.fecha_avistamiento,
+          ...resultado,
+        },
+      ];
+    })
+    // Más puntos primero; empate → visto más recientemente; luego id más nuevo
+    .sort(
+      (a, b) =>
+        b.puntos - a.puntos ||
+        String(b.fecha_avistamiento).localeCompare(String(a.fecha_avistamiento)) ||
+        Number(b.id) - Number(a.id),
+    )
+    .slice(0, LIMITE_SIMILARES);
+
+  res.json(similares);
 };
 
 /** Hash SHA-256 de la IP con sal secreta: permite limitar spam sin guardar la IP. */
@@ -144,16 +208,20 @@ export const crearReporte: RequestHandler = async (req, res) => {
   try {
     const [resultado] = await pool.query<ResultSetHeader>(
       `INSERT INTO reportes
-         (zona_id, nombre, raza_aprox, color, tamano, es_cachorro, salud, descripcion,
-          fecha_avistamiento, foto_url, foto_id, contacto, ip_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (zona_id, nombre, raza_aprox, color_pelo, color, tamano, es_cachorro, sexo, senas, salud,
+          descripcion, fecha_avistamiento, foto_url, foto_id, contacto, ip_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         datos.zona_id,
         datos.nombre ?? null,
         datos.raza_aprox ?? null,
-        datos.color,
+        datos.color_pelo,
+        datos.color ?? null,
         datos.tamano,
         datos.es_cachorro,
+        datos.sexo,
+        // Columna SET: se guarda como "collar,cojea" ("" si no hay señas)
+        datos.senas.join(','),
         datos.salud,
         datos.descripcion ?? null,
         datos.fecha_avistamiento,

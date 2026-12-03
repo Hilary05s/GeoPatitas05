@@ -33,13 +33,15 @@ Enciende **MySQL** en el XAMPP Control Panel y ejecuta los scripts de `sql/` **e
 |---|---|---|---|
 | 1 | `sql/geopatitas.sql` | Crea la base `geopatitas`: 8 tablas, 4 vistas y 5 zonas | ✅ Sí |
 | 2 | `sql/002-folio-vista.sql` | Corrige el folio de `v_reportes_publicos` (no se recorta con ids de 5 dígitos o más) | ✅ Sí |
-| — | `sql/datos-prueba.sql` | Datos **ficticios** para desarrollar (reportes, adopciones, aliados) | ⛔ **NUNCA** |
+| 3 | `sql/003-similitud.sql` | Agrega `color_pelo`, `sexo` y `senas` a los reportes (para buscar similares) y `color` pasa a opcional. **Se ejecuta una sola vez** | ✅ Sí |
+| — | `sql/datos-prueba.sql` | Datos **ficticios** para desarrollar (reportes, adopciones, aliados). Va después de `003` | ⛔ **NUNCA** |
 
 Desde la raíz del repositorio (si tu usuario de MySQL tiene contraseña, agrega `-p`):
 
 ```bash
 C:/xampp/mysql/bin/mysql.exe -u root < api/sql/geopatitas.sql
 C:/xampp/mysql/bin/mysql.exe -u root geopatitas < api/sql/002-folio-vista.sql
+C:/xampp/mysql/bin/mysql.exe -u root geopatitas < api/sql/003-similitud.sql
 
 # Opcional, SOLO en tu computadora:
 C:/xampp/mysql/bin/mysql.exe -u root geopatitas < api/sql/datos-prueba.sql
@@ -124,6 +126,7 @@ Para comprobar que funciona: http://localhost:3000/api y http://localhost:3000/a
 | Reportes | GET | `/api/reportes?estado=&zona=&limite=&pagina=` | |
 | | GET | `/api/reportes/:id` | |
 | | GET | `/api/reportes/:id/seguimiento` | |
+| | GET | `/api/reportes/:id/similares` (posibles avistamientos del mismo perrito; reglas en `src/lib/similitud.ts`) | |
 | | POST | `/api/reportes` (JSON o multipart con `foto`) | |
 | Adopciones | GET | `/api/adopciones?tamano=&edad=&sexo=` | |
 | Aliados | GET | `/api/aliados?tipo=` | |
@@ -149,7 +152,7 @@ api/
 │   ├── controllers/          # la lógica de cada endpoint
 │   ├── schemas/              # validaciones con zod (body, query, params)
 │   ├── middlewares/          # errores, límites, login (JWT), subida de fotos
-│   ├── lib/                  # config (.env), base de datos, auth, imágenes, Cloudinary
+│   ├── lib/                  # config (.env), base de datos, auth, imágenes, Cloudinary, similitud
 │   ├── scripts/              # crear-moderador
 │   └── types/                # tipos extra de Express (req.moderador)
 ├── peticiones.http           # ejemplos para probar cada endpoint
@@ -185,7 +188,7 @@ api/
 
 Lista para revisar antes de publicar:
 
-- [ ] Ejecutar `geopatitas.sql` y `002-folio-vista.sql`. **No** cargar `datos-prueba.sql`.
+- [ ] Ejecutar `geopatitas.sql`, `002-folio-vista.sql` y `003-similitud.sql`, en ese orden. **No** cargar `datos-prueba.sql`.
 - [ ] `NODE_ENV=production`.
 - [ ] `CORS_ORIGIN` con el dominio real del frontend (por ejemplo, `https://geopatitas.vercel.app`).
 - [ ] `TRUST_PROXY=1`, o el número de proxies del hosting, para que los límites vean la IP real.

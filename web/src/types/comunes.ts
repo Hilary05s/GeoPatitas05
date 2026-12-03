@@ -35,8 +35,22 @@ export type EstadoCaso = 'necesita_ayuda' | 'en_seguimiento' | 'atendido';
 /** reportes.estado_moderacion, adopciones.estado_moderacion */
 export type EstadoModeracion = 'pendiente' | 'aprobado' | 'eliminado';
 
-/** adopciones.sexo */
+/** adopciones.sexo, reportes.sexo */
 export type Sexo = 'hembra' | 'macho' | 'desconocido';
+
+/** reportes.color_pelo — color principal, se usa para buscar reportes parecidos. */
+export type ColorPelo = 'negro' | 'blanco' | 'cafe' | 'gris' | 'dorado' | 'manchado' | 'otro';
+
+/** Una seña particular de reportes.senas (un reporte puede tener 0 o varias). */
+export type Sena =
+  | 'collar'
+  | 'cojea'
+  | 'mancha_visible'
+  | 'oreja_caida'
+  | 'sin_cola'
+  | 'herida_visible'
+  | 'ropa'
+  | 'otra';
 
 /** adopciones.edad */
 export type Edad = 'cachorro' | 'adulto' | 'mayor';

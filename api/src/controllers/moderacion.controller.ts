@@ -4,6 +4,7 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 
 import { enTransaccion, pool } from '../lib/bd.js';
 import { borrarFoto } from '../lib/cloudinary.js';
+import { senasComoLista } from '../lib/consultas.js';
 import { ErrorHttp } from '../lib/errores.js';
 import { desplazamiento, idParam } from '../schemas/comunes.js';
 import {
@@ -52,7 +53,8 @@ export const listarPendientes: RequestHandler = async (req, res) => {
     `SELECT r.id,
             LPAD(r.id, GREATEST(4, CHAR_LENGTH(r.id)), '0') AS folio,
             r.zona_id, z.nombre AS zona,
-            r.nombre, r.raza_aprox, r.color, r.tamano, r.es_cachorro, r.salud, r.descripcion,
+            r.nombre, r.raza_aprox, r.color_pelo, r.color, r.tamano, r.es_cachorro, r.sexo, r.senas,
+            r.salud, r.descripcion,
             r.fecha_avistamiento, r.foto_url, r.contacto, r.estado_caso, r.duplicado_de, r.creado_en,
             (SELECT COUNT(*) FROM reportes r2
               WHERE r2.ip_hash = r.ip_hash AND r2.creado_en >= NOW() - INTERVAL 1 DAY) AS envios_misma_ip_24h
@@ -65,7 +67,7 @@ export const listarPendientes: RequestHandler = async (req, res) => {
   );
 
   res.set('X-Total-Count', String(conteo?.total ?? 0));
-  res.json(filas);
+  res.json(filas.map(senasComoLista));
 };
 
 /**

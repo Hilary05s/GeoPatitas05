@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
-import { ESTADOS_CASO, SALUDES, TAMANOS, paginacion, textoOpcional } from './comunes.js';
+import {
+  COLORES_PELO,
+  ESTADOS_CASO,
+  SALUDES,
+  SENAS,
+  SEXOS,
+  TAMANOS,
+  paginacion,
+  textoOpcional,
+} from './comunes.js';
 
 /** GET /api/reportes?estado=&zona=&limite=&pagina= */
 export const filtrosReportes = paginacion.extend({
@@ -36,6 +45,26 @@ const fechaAvistamiento = z
   .refine((valor) => valor <= hoyLocal(1), 'La fecha no puede ser futura')
   .refine((valor) => valor >= hoyLocal(-365), 'La fecha no puede tener más de un año');
 
+/** "" (formulario sin elegir) → undefined, para que aplique el valor por defecto. */
+const vacioComoAusente = (valor: unknown) => (valor === '' ? undefined : valor);
+
+/**
+ * Señas particulares (0 o varias). Formas aceptadas:
+ *   JSON:      "senas": ["collar", "cojea"]
+ *   multipart: senas=collar&senas=cojea   o   senas=collar,cojea
+ * Se quitan repetidas. Sin señas → [].
+ */
+const senas = z.preprocess(
+  (valor) => {
+    if (valor === undefined || valor === null || valor === '') return [];
+    const lista: unknown[] = Array.isArray(valor) ? valor : [valor];
+    return lista
+      .flatMap((v) => (typeof v === 'string' ? v.split(',').map((parte) => parte.trim()) : [v]))
+      .filter((v) => v !== '');
+  },
+  z.array(z.enum(SENAS)).transform((lista) => [...new Set(lista)]),
+);
+
 /**
  * Cuerpo de un reporte nuevo (JSON o campos de un formulario multipart).
  * strictObject: cualquier campo no listado (lat, lng, ubicacion, estado_moderacion…)
@@ -46,9 +75,14 @@ export const crearReporte = z.strictObject({
   zona_id: z.coerce.number().int().positive(),
   nombre: textoOpcional(60),
   raza_aprox: textoOpcional(60),
-  color: z.string().trim().min(1, 'Es obligatorio').max(60),
+  /** Color principal (de una lista): se usa para buscar reportes parecidos. */
+  color_pelo: z.enum(COLORES_PELO),
+  /** Detalle libre del color ("café con patas blancas"). Opcional. */
+  color: textoOpcional(60),
   tamano: z.enum(TAMANOS),
   es_cachorro: booleanoBD,
+  sexo: z.preprocess(vacioComoAusente, z.enum(SEXOS).default('desconocido')),
+  senas,
   salud: z.enum(SALUDES),
   descripcion: textoOpcional(2000),
   fecha_avistamiento: fechaAvistamiento,
