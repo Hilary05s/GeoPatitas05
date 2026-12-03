@@ -1,35 +1,6 @@
-import type { EstadoCaso, NivelSimilitud } from '@/types';
+import type { NivelSimilitud } from '@/types';
 
-/**
- * Estilo de cada estado del caso. Los colores salen de los tokens de
- * src/index.css (ayuda = naranja, seguimiento = azul, atendido = verde).
- */
-export const ESTILO_ESTADO: Record<
-  EstadoCaso,
-  { etiqueta: string; colorHuella: string; claseInsignia: string; clasePunto: string }
-> = {
-  necesita_ayuda: {
-    etiqueta: 'Necesita ayuda',
-    colorHuella: 'var(--color-ayuda-pin)',
-    claseInsignia: 'bg-ayuda-fondo text-ayuda-texto',
-    clasePunto: 'bg-ayuda-pin',
-  },
-  en_seguimiento: {
-    etiqueta: 'En seguimiento',
-    colorHuella: 'var(--color-seguimiento-pin)',
-    claseInsignia: 'bg-seguimiento-fondo text-seguimiento-texto',
-    clasePunto: 'bg-seguimiento-pin',
-  },
-  atendido: {
-    etiqueta: 'Atendido',
-    colorHuella: 'var(--color-atendido-pin)',
-    claseInsignia: 'bg-atendido-fondo text-atendido-texto',
-    clasePunto: 'bg-atendido-pin',
-  },
-};
-
-/** Orden de los estados en chips y leyenda. */
-export const ESTADOS: EstadoCaso[] = ['necesita_ayuda', 'en_seguimiento', 'atendido'];
+// ESTILO_ESTADO y ESTADOS (texto y colores de cada estado) están en src/lib/estados.ts.
 
 /**
  * Zoom inicial de /mapa. Con 15, los centros de zona quedan a ~160 px entre sí

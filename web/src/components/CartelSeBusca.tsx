@@ -1,17 +1,7 @@
 import { Link } from 'react-router';
 
+import { ESTILO_ESTADO } from '@/lib/estados';
 import type { EstadoCaso, Id } from '@/types';
-
-/**
- * Texto y colores de la insignia de estado.
- * ⚠️ Temporal: es lo mismo que ESTILO_ESTADO de features/mapa/constantes.ts.
- * Cuando se mueva a src/lib/, importar de ahí y borrar esto.
- */
-const INSIGNIA_ESTADO: Record<EstadoCaso, { etiqueta: string; clase: string }> = {
-  necesita_ayuda: { etiqueta: 'Necesita ayuda', clase: 'bg-ayuda-fondo text-ayuda-texto' },
-  en_seguimiento: { etiqueta: 'En seguimiento', clase: 'bg-seguimiento-fondo text-seguimiento-texto' },
-  atendido: { etiqueta: 'Atendido', clase: 'bg-atendido-fondo text-atendido-texto' },
-};
 
 export interface CartelSeBuscaProps {
   /** Id del reporte: el cartel enlaza a /reporte/:id. */
@@ -33,7 +23,7 @@ export interface CartelSeBuscaProps {
  * Lo usan Inicio (reportes recientes) y, más adelante, Ficha.
  */
 export function CartelSeBusca({ id, titulo, estado, zona, haceCuanto, fotoUrl }: CartelSeBuscaProps) {
-  const insignia = INSIGNIA_ESTADO[estado];
+  const insignia = ESTILO_ESTADO[estado];
 
   return (
     <Link
@@ -55,7 +45,7 @@ export function CartelSeBusca({ id, titulo, estado, zona, haceCuanto, fotoUrl }:
         </span>
 
         <span className="flex w-full items-center justify-between gap-2">
-          <span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${insignia.clase}`}>
+          <span className={`rounded-full px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${insignia.claseInsignia}`}>
             {insignia.etiqueta}
           </span>
           <span className="text-right text-sm text-sepia-texto">{haceCuanto}</span>

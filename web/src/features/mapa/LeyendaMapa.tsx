@@ -1,4 +1,4 @@
-import { ESTADOS, ESTILO_ESTADO } from './constantes';
+import { ESTADOS, ESTILO_ESTADO } from '@/lib/estados';
 
 /** Leyenda de colores por estado (abajo a la derecha; se oculta en el celular, como en el diseño). */
 export function LeyendaMapa() {

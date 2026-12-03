@@ -1,8 +1,9 @@
 import { MarcadorHuella } from '@/components/mapa/MarcadorHuella';
+import { ESTILO_ESTADO } from '@/lib/estados';
+import { tituloReporte } from '@/lib/etiquetas';
 import type { Id, ReportePublico } from '@/types';
 
-import { ESTILO_ESTADO, TAMANO_HUELLA } from './constantes';
-import { tituloReporte } from './etiquetas';
+import { TAMANO_HUELLA } from './constantes';
 
 interface CapaHuellasProps {
   reportes: ReportePublico[];

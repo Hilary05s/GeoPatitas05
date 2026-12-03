@@ -2,18 +2,12 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 
 import { IconoHuella } from '@/layout/IconoHuella';
+import { ESTILO_ESTADO } from '@/lib/estados';
+import { ETIQUETA_COLOR_PELO, ETIQUETA_SENA, ETIQUETA_SEXO, ETIQUETA_TAMANO, haceCuanto, tituloReporte } from '@/lib/etiquetas';
 import type { ReportePublico, ReporteSimilar } from '@/types';
 
-import { COLOR_SIMILITUD, ESTILO_ESTADO, ETIQUETA_NIVEL, NIVELES } from './constantes';
-import {
-  ETIQUETA_COLOR_PELO,
-  ETIQUETA_SENA,
-  ETIQUETA_SEXO,
-  ETIQUETA_TAMANO,
-  haceCuanto,
-  textoCoincidencia,
-  tituloReporte,
-} from './etiquetas';
+import { COLOR_SIMILITUD, ETIQUETA_NIVEL, NIVELES } from './constantes';
+import { textoCoincidencia } from './etiquetas';
 
 interface TarjetaReporteProps {
   /** "flotante": arriba a la derecha del mapa (escritorio). "hoja": dentro de la hoja inferior (celular). */

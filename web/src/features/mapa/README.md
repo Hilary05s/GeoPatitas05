@@ -44,8 +44,8 @@ Como una Pokédex: muestra en qué **zona** se ha visto cada perrito, nunca el p
 | `ControlMapa.tsx` | Da acceso a la instancia de Leaflet y detecta el clic en el mapa vacío |
 | `posiciones.ts` | Acomodo en anillos de las huellas de una zona (solo visual) |
 | `usePantalla.ts` | Detecta celular y mide el encabezado |
-| `constantes.ts` | Colores por estado, morados por nivel, tamaños, separación y zoom |
-| `etiquetas.ts` | Textos de color, tamaño, sexo, señas, coincidencias, título y "hace cuánto" |
+| `constantes.ts` | Morados por nivel, tamaños, separación y zoom (los colores por estado están en `src/lib/estados.ts`) |
+| `etiquetas.ts` | Texto de coincidencias (color, tamaño, sexo, señas, título y "hace cuánto" están en `src/lib/etiquetas.ts`) |
 
 **Compartido** (en `src/components/mapa/`, también lo usa `/reportar`):
 
@@ -86,4 +86,4 @@ Como una Pokédex: muestra en qué **zona** se ha visto cada perrito, nunca el p
 - 🔒 **Nunca** mostrar ni enviar la ubicación exacta: todo se dibuja en el centro de la zona.
 - 🔒 La atribución **"© OpenStreetMap"** es obligatoria y no se debe tapar.
 - La tarjeta, la hoja y la leyenda usan `z-[1000]` **dentro** del contenedor del mapa (que tiene `z-0`), así quedan bajo el encabezado (`z-[1100]`) y el modal de adopciones (`z-[1200]`).
-- Las etiquetas de tamaño y sexo se parecen a las de `adopciones/etiquetas.ts`. Si algún día se comparten, irían en `src/components/` o `src/lib/`.
+- Los estilos de estado (`src/lib/estados.ts`) y las etiquetas de reportes (`src/lib/etiquetas.ts`) se comparten con Inicio y Ficha. Adopciones mantiene sus propias etiquetas en `adopciones/etiquetas.ts` (textos distintos).

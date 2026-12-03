@@ -1,8 +1,7 @@
 import { IconoHuella } from '@/layout/IconoHuella';
+import { ESTADOS, ESTILO_ESTADO } from '@/lib/estados';
+import { haceCuanto, tituloReporte } from '@/lib/etiquetas';
 import type { EstadoCaso, Id, ReportePublico } from '@/types';
-
-import { ESTADOS, ESTILO_ESTADO } from './constantes';
-import { haceCuanto, tituloReporte } from './etiquetas';
 
 interface PanelReportesProps {
   /** "lateral": columna a la izquierda (escritorio). "hoja": dentro de la hoja inferior (celular). */

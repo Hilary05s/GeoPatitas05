@@ -3,10 +3,11 @@ import { Circle } from 'react-leaflet';
 
 import { RADIO_ZONA_M } from '@/components/mapa/constantes-mapa';
 import { MarcadorHuella } from '@/components/mapa/MarcadorHuella';
+import { ESTILO_ESTADO } from '@/lib/estados';
+import { tituloReporte } from '@/lib/etiquetas';
 import type { Id, NivelSimilitud, ReportePublico, ReporteSimilar } from '@/types';
 
-import { COLOR_SIMILITUD, ESTILO_ESTADO, ETIQUETA_NIVEL, NIVELES, SEPARACION_SELECCION, TAMANO_HUELLA } from './constantes';
-import { tituloReporte } from './etiquetas';
+import { COLOR_SIMILITUD, ETIQUETA_NIVEL, NIVELES, SEPARACION_SELECCION, TAMANO_HUELLA } from './constantes';
 import { desplazamientosPorZona } from './posiciones';
 
 const SIN_DESPLAZAMIENTO = [0, 0] as const;
