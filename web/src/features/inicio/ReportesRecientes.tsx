@@ -63,9 +63,11 @@ export function ReportesRecientes() {
   );
 }
 
-/** .grid-auto; min() evita el scroll horizontal en pantallas de menos de 250 px de contenido. */
-const REJILLA =
-  'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(250px,100%),1fr))] gap-6 p-0 [&>li>a]:flex-1';
+/**
+ * 1 columna en celular y 3 iguales desde 768 px, ocupando todo el ancho.
+ * minmax(0,1fr) deja que las columnas se encojan sin desbordar (sin scroll horizontal).
+ */
+const REJILLA = 'm-0 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-3 [&>li]:min-w-0 [&>li>a]:flex-1';
 
 /** Esqueleto con la forma del cartel mientras carga. */
 function CartelCargando() {
