@@ -1,12 +1,29 @@
+import { CajaAliados } from './CajaAliados';
+import { ComoFunciona } from './ComoFunciona';
+import { FranjaCifras } from './FranjaCifras';
+import { Hero } from './Hero';
+import { ReportesRecientes } from './ReportesRecientes';
+
 /**
- * Página: Inicio
- * Placeholder. Lee README.md de esta carpeta antes de programarla.
+ * Página: Inicio (/)
+ * Réplica de index.html (data-view="inicio"). Las cifras, los reportes recientes y los
+ * aliados cargan cada uno por separado: si uno falla, los demás se siguen mostrando.
  */
 export function InicioPage() {
   return (
-    <section className="mx-auto flex max-w-sitio flex-col gap-2 px-6 py-12 max-sm:px-4">
-      <h1 className="font-titulo text-[clamp(30px,4vw,40px)] leading-tight text-tinta">Inicio</h1>
-      <p className="text-gris-2">En construcción · Responsable: [por asignar]</p>
-    </section>
+    <>
+      <Hero />
+      <FranjaCifras />
+      <ComoFunciona />
+      <LineaDoble />
+      <ReportesRecientes />
+      <LineaDoble />
+      <CajaAliados />
+    </>
   );
+}
+
+/** .rule-double: separador café de doble línea entre secciones. */
+function LineaDoble() {
+  return <hr className="mx-auto my-0 max-w-[1192px] border-0 border-t-[3px] border-double border-kraft max-sm:mx-4" />;
 }
